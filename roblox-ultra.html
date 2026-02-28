@@ -1,0 +1,1800 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Roblox Ultra 🧱</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:#1a1a2e; overflow:hidden; font-family:'Segoe UI',sans-serif; color:#fff; }
+canvas { display:block; }
+
+/* ── MAIN MENU ── */
+#mainMenu {
+  position:fixed; inset:0; background:linear-gradient(135deg,#0f0c29,#302b63,#24243e);
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:24px; z-index:200;
+}
+#mainMenu h1 { font-size:52px; font-weight:900; color:#FFD700; text-shadow:0 0 40px #FFD700,4px 4px 0 #c00; letter-spacing:3px; }
+#mainMenu p { color:#aaa; font-size:14px; }
+#modeGrid { display:grid; grid-template-columns:repeat(3,1fr); gap:16px; max-width:700px; width:90%; }
+.modeCard {
+  background:rgba(255,255,255,0.07); border:2px solid rgba(255,255,255,0.15);
+  border-radius:16px; padding:24px 16px; text-align:center; cursor:pointer;
+  transition:all 0.2s; user-select:none;
+}
+.modeCard:hover { transform:scale(1.05); border-color:#FFD700; background:rgba(255,215,0,0.1); }
+.modeCard .icon { font-size:40px; margin-bottom:8px; }
+.modeCard .name { font-size:15px; font-weight:700; color:#FFD700; }
+.modeCard .desc { font-size:11px; color:#aaa; margin-top:4px; }
+
+/* ── HUD ── */
+#hud {
+  position:fixed; top:0; left:0; right:0; pointer-events:none;
+  display:flex; align-items:center; justify-content:space-between; padding:10px 16px; z-index:50;
+}
+#hudLeft { background:rgba(0,0,0,0.7); border:2px solid #FFD700; border-radius:10px; padding:7px 16px; font-size:13px; font-weight:700; }
+#hudLeft span { color:#FFD700; }
+#menuBtn {
+  background:rgba(0,0,0,0.7); border:2px solid #aaa; border-radius:10px;
+  padding:7px 16px; font-size:12px; cursor:pointer; pointer-events:all; color:#fff; font-weight:700;
+  transition:border-color 0.2s;
+}
+#menuBtn:hover { border-color:#FFD700; }
+
+/* ── CHAT ── */
+#chatBox {
+  position:fixed; bottom:60px; left:12px; width:280px;
+  background:rgba(0,0,0,0.65); border:1px solid rgba(255,255,255,0.15);
+  border-radius:12px; overflow:hidden; z-index:50; backdrop-filter:blur(6px);
+}
+#chatMessages { height:130px; overflow-y:auto; padding:8px 10px; display:flex; flex-direction:column; gap:4px; }
+#chatMessages::-webkit-scrollbar { width:4px; }
+#chatMessages::-webkit-scrollbar-thumb { background:rgba(255,255,255,0.2); border-radius:2px; }
+.chatMsg { font-size:11px; line-height:1.4; }
+.chatMsg .who { color:#FFD700; font-weight:700; }
+.chatMsg .txt { color:#eee; }
+.chatMsg.system { color:#88FF88; font-style:italic; }
+#chatInputRow { display:flex; border-top:1px solid rgba(255,255,255,0.1); }
+#chatInput {
+  flex:1; background:transparent; border:none; outline:none; color:#fff;
+  padding:8px 10px; font-size:12px; font-family:'Segoe UI',sans-serif;
+}
+#chatInput::placeholder { color:rgba(255,255,255,0.35); }
+#chatSend { background:#FFD700; color:#000; border:none; padding:0 12px; cursor:pointer; font-weight:700; font-size:12px; }
+
+/* ── FRIENDS ── */
+#friendsBtn {
+  position:fixed; top:10px; right:140px; background:rgba(0,0,0,0.7);
+  border:2px solid #4CAF50; border-radius:10px; padding:7px 14px;
+  font-size:12px; cursor:pointer; color:#fff; font-weight:700;
+  z-index:51; transition:all 0.2s; display:none; position:relative;
+}
+#friendsBtn:hover { border-color:#88FF88; }
+#friendsPanel {
+  position:fixed; top:55px; right:12px; width:265px;
+  background:rgba(10,10,30,0.96); border:2px solid #4CAF50;
+  border-radius:14px; z-index:100; display:none;
+  backdrop-filter:blur(8px); overflow:hidden;
+  box-shadow:0 8px 32px rgba(0,200,0,0.2);
+}
+#friendsPanel .fp-header {
+  background:rgba(0,100,0,0.4); padding:10px 14px;
+  font-weight:700; font-size:13px; display:flex; justify-content:space-between; align-items:center;
+}
+#friendsTabs { display:flex; border-bottom:1px solid rgba(255,255,255,0.1); }
+.ftab { flex:1; padding:8px; text-align:center; font-size:11px; font-weight:700; cursor:pointer; color:#aaa; transition:all 0.2s; }
+.ftab.active { color:#4CAF50; border-bottom:2px solid #4CAF50; }
+#friendsContent { padding:10px; max-height:300px; overflow-y:auto; }
+#friendsContent::-webkit-scrollbar { width:3px; }
+#friendsContent::-webkit-scrollbar-thumb { background:rgba(76,175,80,0.4); border-radius:2px; }
+.friendEntry { display:flex; align-items:center; gap:8px; padding:7px 8px; border-radius:8px; margin-bottom:4px; background:rgba(255,255,255,0.05); }
+.friendEntry:hover { background:rgba(255,255,255,0.1); }
+.fAvatar { width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:16px; flex-shrink:0; border:2px solid transparent; }
+.fAvatar.online { border-color:#4CAF50; }
+.fAvatar.offline { border-color:#555; filter:grayscale(0.5); }
+.fInfo { flex:1; min-width:0; }
+.fName { font-size:12px; font-weight:700; color:#fff; }
+.fStatus { font-size:10px; color:#aaa; }
+.fStatus.online { color:#4CAF50; }
+.fActions { display:flex; gap:4px; }
+.fBtn { padding:3px 8px; border:none; border-radius:5px; font-size:10px; font-weight:700; cursor:pointer; }
+.fBtn.join { background:#3498DB; color:#fff; }
+.fBtn.remove { background:#E74C3C; color:#fff; }
+.fBtn.accept { background:#4CAF50; color:#fff; }
+.fBtn.decline { background:#E74C3C; color:#fff; }
+#friendAddRow { display:flex; gap:6px; padding:10px; border-top:1px solid rgba(255,255,255,0.1); }
+#friendAddInput { flex:1; background:rgba(255,255,255,0.08); border:1px solid rgba(255,255,255,0.2); border-radius:6px; padding:6px 8px; color:#fff; font-size:11px; outline:none; }
+#friendAddInput::placeholder { color:rgba(255,255,255,0.3); }
+#friendAddBtn { background:#4CAF50; color:#000; border:none; border-radius:6px; padding:6px 10px; font-size:11px; font-weight:900; cursor:pointer; }
+#joinNotif {
+  position:fixed; top:80px; left:50%; transform:translateX(-50%);
+  background:rgba(0,60,0,0.95); border:2px solid #4CAF50; border-radius:12px;
+  padding:12px 22px; color:#fff; font-size:13px; font-weight:700;
+  z-index:200; display:none; text-align:center; backdrop-filter:blur(6px);
+}
+.jBtn { background:#4CAF50; color:#000; border:none; border-radius:6px; padding:5px 14px; font-weight:900; cursor:pointer; margin-left:8px; font-size:12px; }
+.jBtn.dec { background:#E74C3C; color:#fff; }
+
+/* ── HINT ── */
+#hint {
+  position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,0.6); color:#ccc; padding:6px 16px; border-radius:20px;
+  font-size:11px; pointer-events:none; z-index:50;
+}
+
+/* ── ANNOUNCE ── */
+#announce {
+  position:fixed; top:50%; left:50%; transform:translate(-50%,-50%);
+  font-size:44px; font-weight:900; color:#FFD700; text-shadow:0 0 40px #FFD700,4px 4px 0 #c00;
+  pointer-events:none; opacity:0; transition:opacity 0.4s; z-index:60;
+}
+
+/* ── MODE UI overlays ── */
+#modeUI { position:fixed; top:55px; left:50%; transform:translateX(-50%); pointer-events:none; z-index:50; }
+
+/* Build mode toolbar */
+#buildBar {
+  display:none; position:fixed; bottom:16px; left:50%; transform:translateX(-50%);
+  background:rgba(0,0,0,0.8); border:2px solid #FFD700; border-radius:12px;
+  padding:8px 12px; display:flex; gap:8px; z-index:60; align-items:center;
+}
+.buildBlock {
+  width:40px; height:40px; border-radius:6px; cursor:pointer; border:2px solid transparent;
+  transition:all 0.15s; pointer-events:all;
+}
+.buildBlock.selected { border-color:#FFD700; transform:scale(1.15); }
+#buildInfo { color:#ccc; font-size:11px; margin-right:8px; pointer-events:none; }
+
+/* Life mode HUD */
+#lifeHud { display:none; position:fixed; top:55px; right:12px; background:rgba(0,0,0,0.7); border:2px solid #4CAF50; border-radius:10px; padding:8px 14px; font-size:12px; z-index:50; }
+#lifeHud div { margin:2px 0; }
+#lifeHud span { color:#FFD700; }
+
+/* Mini games */
+#miniUI { display:none; position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); background:rgba(0,0,0,0.9); border:3px solid #FFD700; border-radius:16px; padding:30px 40px; text-align:center; z-index:80; min-width:320px; }
+#miniUI h2 { color:#FFD700; margin-bottom:16px; font-size:22px; }
+#miniUI p { color:#ccc; margin-bottom:20px; font-size:14px; line-height:1.7; }
+.miniBtn { padding:10px 24px; background:linear-gradient(135deg,#FFD700,#FF8C00); color:#000; border:none; border-radius:8px; font-size:13px; font-weight:900; cursor:pointer; margin:4px; transition:transform 0.1s; pointer-events:all; }
+.miniBtn:hover { transform:scale(1.05); }
+
+/* Racing HUD */
+#racingHud { display:none; position:fixed; top:55px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,0.75); border:2px solid #FF6600; border-radius:10px; padding:8px 20px; font-size:14px; font-weight:700; z-index:50; }
+
+/* Fighting HUD */
+#fightHud { display:none; position:fixed; top:55px; left:50%; transform:translateX(-50%); gap:20px; display:none; z-index:50; }
+.healthBar { background:rgba(0,0,0,0.7); border:2px solid #fff; border-radius:8px; padding:6px 12px; font-size:12px; min-width:140px; }
+.healthFill { height:10px; border-radius:4px; margin-top:4px; transition:width 0.3s; }
+</style>
+</head>
+<body>
+
+<!-- MAIN MENU -->
+<div id="mainMenu">
+  <div style="font-size:64px;filter:drop-shadow(0 0 20px gold)">🧱</div>
+  <h1>ROBLOX ULTRA</h1>
+  <p>Wähle deinen Spielmodus!</p>
+  <div id="modeGrid">
+    <div class="modeCard" onclick="startMode('obby')">
+      <div class="icon">🏃</div>
+      <div class="name">OBBY</div>
+      <div class="desc">100 Level Hindernisparcours</div>
+    </div>
+    <div class="modeCard" onclick="startMode('racing')">
+      <div class="icon">🏎️</div>
+      <div class="name">RACING</div>
+      <div class="desc">Fahre durch 3 Strecken</div>
+    </div>
+    <div class="modeCard" onclick="startMode('fighting')">
+      <div class="icon">⚔️</div>
+      <div class="name">FIGHTING</div>
+      <div class="desc">Kämpfe gegen Gegner</div>
+    </div>
+    <div class="modeCard" onclick="startMode('building')">
+      <div class="icon">🏗️</div>
+      <div class="name">BAUEN</div>
+      <div class="desc">Baue was du willst!</div>
+    </div>
+    <div class="modeCard" onclick="startMode('minigames')">
+      <div class="icon">🎲</div>
+      <div class="name">MINISPIELE</div>
+      <div class="desc">Quiz, Reaktion, Mathe & mehr</div>
+    </div>
+    <div class="modeCard" onclick="startMode('life')">
+      <div class="icon">🏠</div>
+      <div class="name">LEBEN</div>
+      <div class="desc">Brookhaven Style - frei erkunden</div>
+    </div>
+    <div class="modeCard" onclick="startMode('studio')" style="border-color:rgba(255,100,200,0.4);background:rgba(255,100,200,0.06);">
+      <div class="icon">🎨</div>
+      <div class="name" style="color:#FF69B4">STUDIO</div>
+      <div class="desc">Erstelle & veröffentliche dein Spiel!</div>
+    </div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud" style="display:none">
+  <div id="hudLeft">🎮 <span id="modeName">-</span> &nbsp;|&nbsp; ⭐ <span id="scoreDisp">0</span></div>
+  <div id="menuBtn" onclick="goMenu()">🏠 Menü</div>
+</div>
+
+<!-- CHAT -->
+<div id="chatBox" style="display:none">
+  <div id="chatMessages"></div>
+  <div id="chatInputRow">
+    <input id="chatInput" placeholder="Schreib etwas... (Enter)" maxlength="80"/>
+    <button id="chatSend" onclick="sendChat()">➤</button>
+  </div>
+</div>
+
+<div id="hint"></div>
+<div id="announce"></div>
+
+<!-- FRIENDS -->
+<button id="friendsBtn" onclick="toggleFriends()" style="display:none;position:fixed;top:10px;right:140px;background:rgba(0,0,0,0.7);border:2px solid #4CAF50;border-radius:10px;padding:7px 14px;font-size:12px;cursor:pointer;color:#fff;font-weight:700;z-index:51;">
+  👥 Freunde <span id="friendNotifCount" style="display:none;background:#E74C3C;border-radius:10px;padding:1px 6px;font-size:10px;margin-left:4px;color:#fff;">0</span>
+</button>
+
+<div id="friendsPanel" style="display:none;position:fixed;top:55px;right:12px;width:265px;background:rgba(10,10,30,0.96);border:2px solid #4CAF50;border-radius:14px;z-index:100;backdrop-filter:blur(8px);overflow:hidden;">
+  <div style="background:rgba(0,100,0,0.4);padding:10px 14px;font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center;">
+    <span>👥 Freunde</span>
+    <span id="onlineCount" style="color:#4CAF50;font-size:11px">0 online</span>
+  </div>
+  <div style="display:flex;border-bottom:1px solid rgba(255,255,255,0.1);">
+    <div class="ftab active" id="ftab-list" onclick="showFTab('list')" style="flex:1;padding:8px;text-align:center;font-size:11px;font-weight:700;cursor:pointer;color:#4CAF50;border-bottom:2px solid #4CAF50;">Freunde</div>
+    <div class="ftab" id="ftab-requests" onclick="showFTab('requests')" style="flex:1;padding:8px;text-align:center;font-size:11px;font-weight:700;cursor:pointer;color:#aaa;">Anfragen <span id="reqCount" style="display:none;background:#E74C3C;border-radius:8px;padding:0 5px;font-size:9px;color:#fff;">0</span></div>
+    <div class="ftab" id="ftab-search" onclick="showFTab('search')" style="flex:1;padding:8px;text-align:center;font-size:11px;font-weight:700;cursor:pointer;color:#aaa;">Suchen</div>
+  </div>
+  <div id="friendsContent" style="padding:10px;max-height:300px;overflow-y:auto;"></div>
+  <div id="friendAddRow" style="display:none;padding:10px;border-top:1px solid rgba(255,255,255,0.1);">
+    <input id="friendAddInput" placeholder="Spielername..." maxlength="20" style="width:160px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:6px 8px;color:#fff;font-size:11px;outline:none;margin-right:6px;"/>
+    <button onclick="sendFriendRequest()" style="background:#4CAF50;color:#000;border:none;border-radius:6px;padding:6px 10px;font-size:11px;font-weight:900;cursor:pointer;">+ Senden</button>
+  </div>
+</div>
+
+<div id="joinNotif" style="display:none;position:fixed;top:80px;left:50%;transform:translateX(-50%);background:rgba(0,60,0,0.95);border:2px solid #4CAF50;border-radius:12px;padding:12px 22px;color:#fff;font-size:13px;font-weight:700;z-index:200;text-align:center;"></div>
+
+<!-- MODE-SPECIFIC UI -->
+<div id="modeUI"></div>
+<div id="buildBar" style="display:none">
+  <span id="buildInfo">Klick = platzieren | R = löschen</span>
+</div>
+<div id="lifeHud" style="display:none">
+  <div>💰 Geld: <span id="money">1000</span>€</div>
+  <div>❤️ Hunger: <span id="hunger">100</span>%</div>
+  <div>😴 Energie: <span id="energy">100</span>%</div>
+</div>
+<div id="racingHud" style="display:none">
+  🏎️ Runde: <span id="raceRound">1</span>/3 &nbsp;|&nbsp; Zeit: <span id="raceTime">0.0</span>s &nbsp;|&nbsp; 🏆 Best: <span id="raceBest">-</span>s
+</div>
+<div id="fightHud" style="display:none">
+  <div class="healthBar" style="color:#4CAF50">
+    🧑 DU
+    <div class="healthFill" id="playerHP" style="background:#4CAF50;width:100%"></div>
+  </div>
+  <div class="healthBar" style="color:#E74C3C">
+    👹 GEGNER
+    <div class="healthFill" id="enemyHP" style="background:#E74C3C;width:100%"></div>
+  </div>
+</div>
+<div id="miniUI" style="display:none"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ══════════════════════════════════════════════════════
+// RENDERER
+// ══════════════════════════════════════════════════════
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(70,innerWidth/innerHeight,0.1,500);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(innerWidth,innerHeight);
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;
+renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+
+// Lighting
+const ambL=new THREE.AmbientLight(0xffffff,0.4); scene.add(ambL);
+const sun=new THREE.DirectionalLight(0xFFF5CC,1.8);
+sun.castShadow=true;sun.shadow.mapSize.width=sun.shadow.mapSize.height=1024;
+sun.shadow.camera.left=sun.shadow.camera.bottom=-60;sun.shadow.camera.right=sun.shadow.camera.top=60;
+sun.shadow.bias=-0.001;scene.add(sun);
+
+// ══════════════════════════════════════════════════════
+// TEXTURES
+// ══════════════════════════════════════════════════════
+function canvasTex(size,fn){
+  const c=document.createElement('canvas');c.width=c.height=size;fn(c.getContext('2d'),size);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return t;
+}
+const TEX={
+  grass:canvasTex(128,(c,s)=>{c.fillStyle='#4a7c2f';c.fillRect(0,0,s,s);for(let i=0;i<400;i++){c.fillStyle=`hsl(${100+Math.random()*30},50%,${25+Math.random()*20}%)`;c.fillRect(Math.random()*s,Math.random()*s,3+Math.random()*5,3+Math.random()*5);}}),
+  stone:canvasTex(128,(c,s)=>{c.fillStyle='#888';c.fillRect(0,0,s,s);for(let i=0;i<200;i++){c.fillStyle=`hsl(0,0%,${45+Math.random()*25}%)`;c.fillRect(Math.random()*s,Math.random()*s,6+Math.random()*10,6+Math.random()*10);}c.strokeStyle='rgba(0,0,0,0.25)';c.lineWidth=2;for(let y=0;y<s;y+=16){c.beginPath();c.moveTo(0,y);c.lineTo(s,y);c.stroke();}for(let x=0;x<s;x+=32){c.beginPath();c.moveTo(x,0);c.lineTo(x,s);c.stroke();}}),
+  wood:canvasTex(128,(c,s)=>{c.fillStyle='#8B5E3C';c.fillRect(0,0,s,s);for(let y=0;y<s;y+=2){c.strokeStyle=`hsl(25,${40+Math.random()*20}%,${30+Math.random()*20}%)`;c.lineWidth=1.5;c.beginPath();c.moveTo(0,y);c.lineTo(s,y);c.stroke();}}),
+  road:canvasTex(128,(c,s)=>{c.fillStyle='#333';c.fillRect(0,0,s,s);c.fillStyle='#444';for(let i=0;i<20;i++)c.fillRect(Math.random()*s,Math.random()*s,4+Math.random()*8,4+Math.random()*8);c.fillStyle='#FFD700';c.fillRect(s/2-2,0,4,s);}),
+  sand:canvasTex(128,(c,s)=>{c.fillStyle='#d4b483';c.fillRect(0,0,s,s);for(let i=0;i<300;i++){c.fillStyle=`hsl(38,40%,${55+Math.random()*15}%)`;c.fillRect(Math.random()*s,Math.random()*s,2+Math.random()*4,2+Math.random()*4);}}),
+  water:canvasTex(128,(c,s)=>{c.fillStyle='#1a6aaa';c.fillRect(0,0,s,s);for(let i=0;i<60;i++){c.strokeStyle=`rgba(100,180,255,${0.2+Math.random()*0.3})`;c.lineWidth=2;c.beginPath();c.moveTo(Math.random()*s,Math.random()*s);c.lineTo(Math.random()*s,Math.random()*s);c.stroke();}}),
+  brick:canvasTex(128,(c,s)=>{c.fillStyle='#c0392b';c.fillRect(0,0,s,s);c.fillStyle='#7f1d1d';for(let y=0;y<s;y+=16){const off=Math.floor(y/16)%2===0?0:32;for(let x=off;x<s;x+=64){c.fillRect(x,y,62,14);}c.fillRect(0,y+14,s,2);}}),
+  roof:canvasTex(128,(c,s)=>{c.fillStyle='#8B0000';c.fillRect(0,0,s,s);for(let y=0;y<s;y+=8){c.fillStyle=y%16<8?'#A00000':'#700000';c.fillRect(0,y,s,8);}}),
+};
+Object.values(TEX).forEach(t=>t.repeat.set(2,2));
+
+function mat(tex,rough=0.8,metal=0,emis=0,emisI=0){
+  const t=TEX[tex]||TEX.stone;const clone=t.clone();clone.needsUpdate=true;clone.repeat.copy(t.repeat);
+  return new THREE.MeshStandardMaterial({map:clone,roughness:rough,metalness:metal,emissive:emis,emissiveIntensity:emisI});
+}
+
+// ══════════════════════════════════════════════════════
+// PARTICLES
+// ══════════════════════════════════════════════════════
+const MAX_P=400;
+const pGeo=new THREE.BufferGeometry();
+const pPos=new Float32Array(MAX_P*3),pCol=new Float32Array(MAX_P*3);
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+const pSys=new THREE.Points(pGeo,new THREE.PointsMaterial({size:0.2,vertexColors:true,transparent:true,depthWrite:false}));
+scene.add(pSys);
+let particles=[];
+function spawnP(x,y,z,color,n=8,spread=1,up=4){
+  const c=new THREE.Color(color);
+  for(let i=0;i<n;i++)particles.push({x,y,z,vx:(Math.random()-0.5)*spread,vy:Math.random()*up+1,vz:(Math.random()-0.5)*spread,r:c.r,g:c.g,b:c.b,life:1,decay:0.025+Math.random()*0.025});
+}
+function updateP(dt){
+  particles.forEach(p=>{p.x+=p.vx*dt*25;p.y+=p.vy*dt*5;p.z+=p.vz*dt*25;p.vy-=9.8*dt;p.life-=p.decay;});
+  particles=particles.filter(p=>p.life>0).slice(0,MAX_P);
+  for(let i=0;i<MAX_P;i++){const p=particles[i];if(p){pPos[i*3]=p.x;pPos[i*3+1]=p.y;pPos[i*3+2]=p.z;pCol[i*3]=p.r*p.life;pCol[i*3+1]=p.g*p.life;pCol[i*3+2]=p.b*p.life;}else pPos[i*3+1]=-9999;}
+  pGeo.attributes.position.needsUpdate=true;pGeo.attributes.color.needsUpdate=true;
+}
+
+// ══════════════════════════════════════════════════════
+// WORLD HELPERS
+// ══════════════════════════════════════════════════════
+let worldObjs=[];
+function clearWorld(){worldObjs.forEach(o=>scene.remove(o));worldObjs=[];}
+
+function box(x,y,z,w,h,d,texName,extraUD={}){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(texName));
+  m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;
+  m.userData={w,h,d,...extraUD};scene.add(m);worldObjs.push(m);return m;
+}
+function sphere(x,y,z,r,color){
+  const m=new THREE.Mesh(new THREE.SphereGeometry(r,12,10),new THREE.MeshStandardMaterial({color,roughness:0.6}));
+  m.position.set(x,y,z);m.castShadow=true;scene.add(m);worldObjs.push(m);return m;
+}
+function cylinder(x,y,z,rt,rb,h,color){
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,10),new THREE.MeshStandardMaterial({color,roughness:0.7}));
+  m.position.set(x,y,z);m.castShadow=true;scene.add(m);worldObjs.push(m);return m;
+}
+function cone(x,y,z,r,h,color){
+  const m=new THREE.Mesh(new THREE.ConeGeometry(r,h,8),new THREE.MeshStandardMaterial({color,roughness:0.8}));
+  m.position.set(x,y,z);m.castShadow=true;scene.add(m);worldObjs.push(m);return m;
+}
+
+// ══════════════════════════════════════════════════════
+// PLAYER (shared across modes)
+// ══════════════════════════════════════════════════════
+let playerGroup=null;
+const player={pos:new THREE.Vector3(0,2,0),vel:new THREE.Vector3(0,0,0),onGround:false,speed:9,jumpForce:13,gravity:-28,hp:100};
+
+function buildPlayer(){
+  if(playerGroup)scene.remove(playerGroup);
+  playerGroup=new THREE.Group();
+  const skinM=new THREE.MeshStandardMaterial({color:0xF0C89A,roughness:0.8});
+  const shirtM=new THREE.MeshStandardMaterial({color:0x2980B9,roughness:0.7});
+  const pantsM=new THREE.MeshStandardMaterial({color:0x2C3E50,roughness:0.9});
+  const hairM=new THREE.MeshStandardMaterial({color:0x3D1C02,roughness:1});
+  // Torso
+  playerGroup.add(obj(new THREE.CylinderGeometry(0.38,0.42,1.1,10),shirtM,0,0,0));
+  playerGroup.add(obj(new THREE.CylinderGeometry(0.16,0.18,0.3,10),skinM,0,0.68,0));
+  // Head
+  const hg=new THREE.Group();hg.position.y=1.15;
+  hg.add(obj(new THREE.SphereGeometry(0.45,14,12),skinM,0,0,0,1,1.08,0.95));
+  hg.add(obj(new THREE.SphereGeometry(0.47,14,8,0,Math.PI*2,0,Math.PI*0.55),hairM,0,0.06,0));
+  [-0.17,0.17].forEach(ex=>{
+    hg.add(obj(new THREE.SphereGeometry(0.1,8,8),new THREE.MeshStandardMaterial({color:0xffffff}),ex,0.05,0.38,1,0.85,0.6));
+    hg.add(obj(new THREE.SphereGeometry(0.065,8,8),new THREE.MeshStandardMaterial({color:0x3A6EA5}),ex,0.05,0.42,1,0.85,0.6));
+    hg.add(obj(new THREE.SphereGeometry(0.035,6,6),new THREE.MeshStandardMaterial({color:0x111111}),ex,0.05,0.44));
+  });
+  hg.add(obj(new THREE.SphereGeometry(0.055,8,8),new THREE.MeshStandardMaterial({color:0xD9A070}),0,-0.05,0.44,0.8,0.7,1));
+  hg.add(obj(new THREE.SphereGeometry(0.09,8,8),new THREE.MeshStandardMaterial({color:0xC0605A}),0,-0.21,0.42,1.5,0.55,0.6));
+  [-0.44,0.44].forEach(ex=>hg.add(obj(new THREE.SphereGeometry(0.09,8,8),skinM,ex,0,0,0.4,0.8,0.6)));
+  playerGroup.add(hg);
+  // Arms
+  ['armL','armR'].forEach((n,i)=>{
+    const g=new THREE.Group();g.position.set(i===0?-0.52:0.52,0.35,0);g.name=n;
+    g.add(obj(new THREE.CylinderGeometry(0.14,0.13,0.5,8),shirtM,0,-0.25,0));
+    g.add(obj(new THREE.SphereGeometry(0.13,8,8),shirtM,0,-0.5,0));
+    g.add(obj(new THREE.CylinderGeometry(0.12,0.11,0.45,8),skinM,0,-0.73,0));
+    g.add(obj(new THREE.SphereGeometry(0.13,8,8),skinM,0,-1.0,0,1,0.8,0.9));
+    playerGroup.add(g);
+  });
+  // Legs
+  ['legL','legR'].forEach((n,i)=>{
+    const g=new THREE.Group();g.position.set(i===0?-0.22:0.22,-0.55,0);g.name=n;
+    g.add(obj(new THREE.CylinderGeometry(0.17,0.15,0.55,8),pantsM,0,-0.27,0));
+    g.add(obj(new THREE.SphereGeometry(0.15,8,8),pantsM,0,-0.55,0));
+    g.add(obj(new THREE.CylinderGeometry(0.13,0.12,0.5,8),pantsM,0,-0.8,0));
+    g.add(obj(new THREE.SphereGeometry(0.12,8,8),skinM,0,-1.06,0));
+    g.add(obj(new THREE.BoxGeometry(0.28,0.18,0.48),new THREE.MeshStandardMaterial({color:0x8B0000}),0,-1.18,0.07));
+    playerGroup.add(g);
+  });
+  scene.add(playerGroup);
+}
+function obj(geo,mat,x=0,y=0,z=0,sx=1,sy=1,sz=1){
+  const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;return m;
+}
+
+let animT=0;
+function animPlayer(moving,inAir){
+  if(!playerGroup)return;
+  animT+=0.15;
+  const lL=playerGroup.getObjectByName('legL'),lR=playerGroup.getObjectByName('legR');
+  const aL=playerGroup.getObjectByName('armL'),aR=playerGroup.getObjectByName('armR');
+  if(inAir){
+    if(aL)aL.rotation.x=THREE.MathUtils.lerp(aL.rotation.x,-1.2,0.2);
+    if(aR)aR.rotation.x=THREE.MathUtils.lerp(aR.rotation.x,-1.2,0.2);
+    if(lL)lL.rotation.x*=0.85;if(lR)lR.rotation.x*=0.85;
+  }else if(moving){
+    if(lL)lL.rotation.x=Math.sin(animT)*0.65;if(lR)lR.rotation.x=-Math.sin(animT)*0.65;
+    if(aL)aL.rotation.x*=0.85;if(aR)aR.rotation.x*=0.85;
+  }else{
+    if(lL)lL.rotation.x*=0.85;if(lR)lR.rotation.x*=0.85;
+    if(aL)aL.rotation.x*=0.85;if(aR)aR.rotation.x*=0.85;
+  }
+  playerGroup.position.set(player.pos.x,player.pos.y+(moving&&!inAir?Math.sin(animT*2)*0.04:0),player.pos.z);
+}
+
+// ══════════════════════════════════════════════════════
+// CAMERA
+// ══════════════════════════════════════════════════════
+const cam={yaw:0,pitch:0.45,dist:10,mouseDown:false};
+renderer.domElement.addEventListener('mousedown',e=>{if(e.button===2&&currentMode!=='building')cam.mouseDown=true;});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('mouseup',()=>cam.mouseDown=false);
+document.addEventListener('mousemove',e=>{
+  if(!cam.mouseDown)return;
+  cam.yaw-=e.movementX*0.003;cam.pitch=Math.max(0.1,Math.min(1.3,cam.pitch-e.movementY*0.003));
+});
+function updateCam(){
+  const tx=player.pos.x,ty=player.pos.y+1.2,tz=player.pos.z;
+  camera.position.set(tx+Math.sin(cam.yaw)*Math.cos(cam.pitch)*cam.dist,ty+Math.sin(cam.pitch)*cam.dist,tz+Math.cos(cam.yaw)*Math.cos(cam.pitch)*cam.dist);
+  camera.lookAt(tx,ty,tz);
+  sun.position.set(tx+20,ty+40,tz+15);
+}
+
+// ══════════════════════════════════════════════════════
+// INPUT
+// ══════════════════════════════════════════════════════
+const keys={};
+document.addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&document.activeElement!==document.getElementById('chatInput'))e.preventDefault();if(e.code==='Enter'&&document.activeElement===document.getElementById('chatInput'))sendChat();});
+document.addEventListener('keyup',e=>keys[e.code]=false);
+
+// ══════════════════════════════════════════════════════
+// CHAT
+// ══════════════════════════════════════════════════════
+const chatNames=['Alex','Sam','Jordan','Taylor','Morgan','Casey'];
+let chatIndex=0;
+function sendChat(){
+  const inp=document.getElementById('chatInput');
+  const msg=inp.value.trim();if(!msg)return;
+  inp.value='';
+  addChatMsg('Du',msg,'#FFD700');
+  // Auto reply after delay
+  setTimeout(()=>{
+    const replies=['Cool! 😄','Haha nice!','Wie machst du das?','Ich bin gleich dabei!','GG!','wow krass','lol 😂','nice move!','gg wp','das ist so gut!'];
+    addChatMsg(chatNames[Math.floor(Math.random()*chatNames.length)],replies[Math.floor(Math.random()*replies.length)],'#88AAFF');
+  },800+Math.random()*2000);
+}
+function addChatMsg(who,txt,color='#eee',isSystem=false){
+  const msgs=document.getElementById('chatMessages');
+  const div=document.createElement('div');
+  div.className='chatMsg'+(isSystem?' system':'');
+  if(isSystem)div.textContent=txt;
+  else div.innerHTML=`<span class="who" style="color:${color}">${who}: </span><span class="txt">${txt}</span>`;
+  msgs.appendChild(div);
+  msgs.scrollTop=msgs.scrollHeight;
+  // Keep max 50 messages
+  while(msgs.children.length>50)msgs.removeChild(msgs.firstChild);
+}
+// Simulate other players chatting
+function startBotChat(){
+  const msgs2=['Jemand beim Obby?','Wer kommt Racing?','ich baue gerade was cooles!','level 50 endlich 🎉','wer will kämpfen?','ich bin im Leben-Modus','Easter egg auf level 42!'];
+  setInterval(()=>{
+    if(Math.random()<0.4) addChatMsg(chatNames[Math.floor(Math.random()*chatNames.length)],msgs2[Math.floor(Math.random()*msgs2.length)],'#88AAFF');
+  },6000);
+}
+
+// ══════════════════════════════════════════════════════
+// PHYSICS (shared)
+// ══════════════════════════════════════════════════════
+let platforms=[];
+let jumpPressed=false,deathCD=0,dustT=0;
+
+function aabb(cx,cy,cz,w,h,d){return{minX:cx-w/2,maxX:cx+w/2,minY:cy-h/2,maxY:cy+h/2,minZ:cz-d/2,maxZ:cz+d/2};}
+function overlaps(a,b){return a.maxX>b.minX&&a.minX<b.maxX&&a.maxY>b.minY&&a.minY<b.maxY&&a.maxZ>b.minZ&&a.minZ<b.maxZ;}
+
+function physicsUpdate(dt,allowJump=true,noGrav=false){
+  if(deathCD>0){deathCD-=dt;return false;}
+  const fwd=new THREE.Vector3(-Math.sin(cam.yaw),0,-Math.cos(cam.yaw));
+  const rgt=new THREE.Vector3(Math.cos(cam.yaw),0,-Math.sin(cam.yaw));
+  let dir=new THREE.Vector3();
+  if(keys['KeyW'])dir.add(fwd);if(keys['KeyS'])dir.sub(fwd);if(keys['KeyA'])dir.sub(rgt);if(keys['KeyD'])dir.add(rgt);
+  const moving=dir.lengthSq()>0;
+  if(moving){dir.normalize();player.vel.x=dir.x*player.speed;player.vel.z=dir.z*player.speed;playerGroup.rotation.y=Math.atan2(-dir.x,-dir.z);dustT+=dt;if(dustT>0.2&&player.onGround){dustT=0;spawnP(player.pos.x,player.pos.y-1,player.pos.z,0xccaa88,3,0.4,1);}}
+  else{player.vel.x=0;player.vel.z=0;}
+  if(allowJump&&keys['Space']&&!jumpPressed&&player.onGround){player.vel.y=player.jumpForce;player.onGround=false;jumpPressed=true;playSound('jump');spawnP(player.pos.x,player.pos.y-1,player.pos.z,0xffffff,8,0.8,3);}
+  if(!keys['Space'])jumpPressed=false;
+  if(!noGrav&&!player.onGround)player.vel.y+=player.gravity*dt;
+  player.pos.x+=player.vel.x*dt;player.pos.y+=player.vel.y*dt;player.pos.z+=player.vel.z*dt;
+  player.onGround=false;
+  const pw=0.8,ph=2.7,pd=0.5;const pa=aabb(player.pos.x,player.pos.y,player.pos.z,pw,ph,pd);
+  for(let m of platforms){
+    const p=m.position,d=m.userData;const ba=aabb(p.x,p.y,p.z,d.w,d.h,d.d);
+    if(!overlaps(pa,ba))continue;
+    const oY=Math.min(pa.maxY,ba.maxY)-Math.max(pa.minY,ba.minY);const oX=Math.min(pa.maxX,ba.maxX)-Math.max(pa.minX,ba.minX);const oZ=Math.min(pa.maxZ,ba.maxZ)-Math.max(pa.minZ,ba.minZ);const mn=Math.min(oY,oX,oZ);
+    if(mn===oY){if(player.pos.y>p.y){player.pos.y=ba.maxY+ph/2;player.vel.y=0;player.onGround=true;}else{player.pos.y=ba.minY-ph/2;player.vel.y=1;}}
+    else if(mn===oX){if(player.pos.x>p.x)player.pos.x=ba.maxX+pw/2;else player.pos.x=ba.minX-pw/2;player.vel.x=0;}
+    else{if(player.pos.z>p.z)player.pos.z=ba.maxZ+pd/2;else player.pos.z=ba.minZ-pd/2;player.vel.z=0;}
+  }
+  animPlayer(moving,!player.onGround);
+  return moving;
+}
+
+// ══════════════════════════════════════════════════════
+// AUDIO
+// ══════════════════════════════════════════════════════
+let audioCtx=null;
+function playSound(t){
+  try{if(!audioCtx)audioCtx=new(window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.connect(g);g.connect(audioCtx.destination);
+  if(t==='jump'){o.frequency.setValueAtTime(350,audioCtx.currentTime);o.frequency.exponentialRampToValueAtTime(700,audioCtx.currentTime+0.1);g.gain.setValueAtTime(0.15,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.15);}
+  if(t==='win'){o.frequency.setValueAtTime(600,audioCtx.currentTime);o.frequency.setValueAtTime(900,audioCtx.currentTime+0.1);o.frequency.setValueAtTime(1200,audioCtx.currentTime+0.2);g.gain.setValueAtTime(0.2,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.4);}
+  if(t==='hit'){o.frequency.setValueAtTime(200,audioCtx.currentTime);g.gain.setValueAtTime(0.2,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.15);}
+  if(t==='place'){o.frequency.setValueAtTime(400,audioCtx.currentTime);g.gain.setValueAtTime(0.1,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(0.01,audioCtx.currentTime+0.1);}
+  o.start();o.stop(audioCtx.currentTime+0.5);}catch(e){}}
+
+// ══════════════════════════════════════════════════════
+// MODE MANAGER
+// ══════════════════════════════════════════════════════
+let currentMode=null,gameScore=0;
+function announce(txt){const el=document.getElementById('announce');el.textContent=txt;el.style.opacity='1';setTimeout(()=>el.style.opacity='0',2200);}
+function setHint(txt){document.getElementById('hint').textContent=txt;}
+function setScore(n){gameScore=n;document.getElementById('scoreDisp').textContent=n;}
+
+function goMenu(){
+  if(modeCleanup)modeCleanup();
+  clearWorld();if(playerGroup)scene.remove(playerGroup);playerGroup=null;
+  document.getElementById('mainMenu').style.display='flex';
+  document.getElementById('hud').style.display='none';
+  document.getElementById('chatBox').style.display='none';
+  ['buildBar','lifeHud','racingHud','fightHud'].forEach(id=>document.getElementById(id).style.display='none');
+  document.getElementById('miniUI').style.display='none';
+  currentMode=null;
+}
+
+let modeCleanup=null;
+
+function startMode(mode){
+  document.getElementById('mainMenu').style.display='none';
+  document.getElementById('hud').style.display='flex';
+  document.getElementById('chatBox').style.display='block';
+  currentMode=mode;
+  clearWorld();buildPlayer();
+  player.vel.set(0,0,0);player.hp=100;
+  platforms=[];
+  const modeNames={obby:'OBBY 🏃',racing:'RACING 🏎️',fighting:'FIGHTING ⚔️',building:'BAUEN 🏗️',minigames:'MINISPIELE 🎲',life:'LEBEN 🏠',studio:'STUDIO 🎨'};
+  document.getElementById('modeName').textContent=modeNames[mode];
+  setScore(0);
+  if(mode==='obby') initObby();
+  else if(mode==='racing') initRacing();
+  else if(mode==='fighting') initFighting();
+  else if(mode==='building') initBuilding();
+  else if(mode==='minigames') initMinigames();
+  else if(mode==='life') initLife();
+  else if(mode==='studio') initStudio();
+  addChatMsg('System',`🎮 [Roblox Ultra] Du hast ${modeNames[mode]} gestartet!`,null,true);
+}
+
+// ══════════════════════════════════════════════════════
+// MODE 1: OBBY
+// ══════════════════════════════════════════════════════
+let obbyLevel=1,obbyMoving=[];
+function initObby(){
+  scene.background=new THREE.Color(0x87CEEB);
+  scene.fog=new THREE.Fog(0xC9E8F5,40,120);
+  ambL.intensity=0.5;
+  player.pos.set(0,2,0);cam.yaw=0;cam.pitch=0.45;
+  setHint('WASD = Bewegen | SPACE = Springen | Rechtsklick = Kamera');
+  buildObbyLevel(1);
+  modeCleanup=()=>{obbyMoving=[];};
+}
+function buildObbyLevel(lvl){
+  obbyLevel=lvl;
+  // Remove old platforms
+  platforms.forEach(p=>scene.remove(p));platforms=[];obbyMoving=[];
+  const diff=Math.min(1,(lvl-1)/20);
+  const seed=(lvl*7919);let s=seed;
+  const r=()=>{s=(s*9301+49297)%233280;return s/233280;};
+  // Ground start
+  const startP=box(0,0,0,7,1,6,'grass');platforms.push(startP);
+  for(let i=1;i<14;i++){
+    const x=(r()-0.5)*6,y=i*0.5*diff*2,z=-4-i*(4+r()*3+diff*2);
+    const w=Math.max(2,5-diff*3)+r(),d=Math.max(2,4-diff*2)+r();
+    const moving=r()<diff*0.6;
+    const p=box(x,y,z,w,1,d,'stone');platforms.push(p);
+    if(moving)obbyMoving.push({m:p,axis:r()<0.5?'x':'z',origin:r()<0.5?x:z,range:1.5+r()*2,speed:1.5+r()*diff*3,dir:1});
+    if(r()<diff*0.35){const sp=makeSpikes(x+(r()-0.5)*w*0.5,y+0.5,z+(r()-0.5)*d*0.4,1+r(),1+r());platforms.push(sp);}
+  }
+  // Goal
+  const endZ=-14-13*(4+diff*2);
+  const endP=box(0,13*diff,endZ,7,1,6,'grass');platforms.push(endP);
+  makeGoalFlag(0,13*diff+0.5,endZ);
+  announce(`OBBY LEVEL ${lvl}! 🏃`);
+}
+let goalFlagObj=null,goalLightObj=null;
+function makeGoalFlag(x,y,z){
+  if(goalFlagObj)scene.remove(goalFlagObj);if(goalLightObj)scene.remove(goalLightObj);
+  const g=new THREE.Group();
+  const pole=new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.1,4,8),new THREE.MeshStandardMaterial({color:0xAAAAAA,metalness:0.8}));
+  pole.position.y=2;g.add(pole);
+  const flag=new THREE.Mesh(new THREE.PlaneGeometry(1.5,0.9),new THREE.MeshStandardMaterial({color:0xFFD700,emissive:0xAA6600,emissiveIntensity:0.5,side:THREE.DoubleSide}));
+  flag.position.set(0.75,3.7,0);flag.name='gf';g.add(flag);
+  const ring=new THREE.Mesh(new THREE.TorusGeometry(1.1,0.08,8,24),new THREE.MeshStandardMaterial({color:0xFFD700,emissive:0xFFAA00,emissiveIntensity:1}));
+  ring.position.y=0.5;ring.rotation.x=Math.PI/2;ring.name='gr';g.add(ring);
+  g.position.set(x,y,z);scene.add(g);goalFlagObj=g;worldObjs.push(g);
+  goalLightObj=new THREE.PointLight(0xFFD700,3,12);goalLightObj.position.set(x,y+5,z);scene.add(goalLightObj);worldObjs.push(goalLightObj);
+}
+function makeSpikes(x,y,z,w,d){
+  const g=new THREE.Group();
+  g.add(obj(new THREE.BoxGeometry(w,0.4,d),new THREE.MeshStandardMaterial({color:0x555566}),0,0.2,0));
+  const sm=new THREE.MeshStandardMaterial({color:0xCCCCDD,metalness:0.7,roughness:0.2});
+  const cols=Math.max(1,Math.floor(w/0.7)),rows=Math.max(1,Math.floor(d/0.7));
+  for(let ci=0;ci<cols;ci++)for(let ri=0;ri<rows;ri++){const sp=new THREE.Mesh(new THREE.ConeGeometry(0.18,1,5),sm);sp.position.set((ci-(cols-1)/2)*0.7,0.9,(ri-(rows-1)/2)*0.7);g.add(sp);}
+  g.position.set(x,y,z);g.userData={w,h:1.5,d,isHazard:true};scene.add(g);worldObjs.push(g);return g;
+}
+function updateObby(dt){
+  obbyMoving.forEach(mp=>{
+    if(mp.axis==='x'){mp.m.position.x+=mp.speed*mp.dir*dt;if(Math.abs(mp.m.position.x-mp.origin)>=mp.range)mp.dir*=-1;}
+    else{mp.m.position.z+=mp.speed*mp.dir*dt;if(Math.abs(mp.m.position.z-mp.origin)>=mp.range)mp.dir*=-1;}
+  });
+  physicsUpdate(dt);
+  // Hazard check
+  for(let h of platforms){if(h.userData.isHazard){const hb=h.userData;const hp=h.position;if(overlaps(aabb(player.pos.x,player.pos.y,player.pos.z,0.8,2.7,0.5),aabb(hp.x,hp.y,hp.z,hb.w,hb.h,hb.d))){respawnObby();return;}}}
+  if(player.pos.y<-8){respawnObby();return;}
+  // Goal check
+  if(goalFlagObj&&player.pos.distanceTo(goalFlagObj.position)<3.5){
+    setScore(gameScore+obbyLevel*100);spawnP(goalFlagObj.position.x,goalFlagObj.position.y+2,goalFlagObj.position.z,0xFFD700,20,2,6);
+    playSound('win');buildObbyLevel(obbyLevel+1);
+    addChatMsg('System',`Level ${obbyLevel} geschafft! 🎉`,null,true);
+  }
+  if(goalFlagObj){const gf=goalFlagObj.getObjectByName('gf');if(gf)gf.rotation.y=Math.sin(Date.now()*0.003)*0.25;const gr=goalFlagObj.getObjectByName('gr');if(gr){gr.rotation.y+=dt*2;if(goalLightObj)goalLightObj.intensity=2.5+Math.sin(Date.now()*0.004)*0.8;}}
+}
+function respawnObby(){player.pos.set(0,2,0);player.vel.set(0,0,0);spawnP(player.pos.x,player.pos.y,player.pos.z,0xFF4444,12,2,5);deathCD=0.5;}
+
+// ══════════════════════════════════════════════════════
+// MODE 2: RACING
+// ══════════════════════════════════════════════════════
+let car=null,carVel=0,carAngle=0,raceTime=0,raceLap=0,bestTime=Infinity,raceStarted=false,raceCheckpoints=[],raceCP=0;
+function initRacing(){
+  scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0xC0E0FF,40,150);ambL.intensity=0.5;
+  document.getElementById('racingHud').style.display='block';
+  setHint('WASD = Fahren | Rechtsklick = Kamera');
+  buildRaceTrack();
+  modeCleanup=()=>{document.getElementById('racingHud').style.display='none';if(car)scene.remove(car);car=null;};
+}
+function buildRaceTrack(){
+  // Ground
+  box(0,-0.5,0,200,0.5,200,'grass');
+  // Oval track
+  const trackW=6,trackR=30;
+  const segments=24;
+  for(let i=0;i<segments;i++){
+    const a=i/segments*Math.PI*2,na=(i+1)/segments*Math.PI*2;
+    const x=Math.sin(a)*trackR,z=Math.cos(a)*trackR;
+    const nx=Math.sin(na)*trackR,nz=Math.cos(na)*trackR;
+    const dx=nx-x,dz=nz-z,len=Math.sqrt(dx*dx+dz*dz);
+    const seg=box((x+nx)/2,-0.24,(z+nz)/2,trackW,0.3,len,'road');
+    seg.rotation.y=Math.atan2(dx,dz);
+    platforms.push(seg);
+  }
+  // Checkpoints
+  raceCheckpoints=[];
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2;raceCheckpoints.push({x:Math.sin(a)*trackR,z:Math.cos(a)*trackR,reached:false});}
+  // Barriers
+  for(let i=0;i<segments;i++){
+    const a=i/segments*Math.PI*2;
+    const inner=(trackR-trackW/2-0.5),outer=(trackR+trackW/2+0.5);
+    box(Math.sin(a)*inner,-0.1,Math.cos(a)*inner,0.5,0.8,0.5,'stone');
+    box(Math.sin(a)*outer,-0.1,Math.cos(a)*outer,0.5,0.8,0.5,'stone');
+  }
+  // Trees decoration
+  for(let i=0;i<20;i++){const a=Math.random()*Math.PI*2,r=trackR+10+Math.random()*20;const tx=new THREE.Group();const trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,1.5,7),new THREE.MeshStandardMaterial({color:0x8B5E3C}));trunk.position.y=0.75;tx.add(trunk);const lm=new THREE.MeshStandardMaterial({color:0x2d6a1f});[[0,1.8],[0.3,1.3],[0.6,0.85]].forEach(([dy,r])=>{const l=new THREE.Mesh(new THREE.ConeGeometry(r,1.2,7),lm);l.position.y=1.5+dy;tx.add(l);});tx.position.set(Math.sin(a)*r,0,Math.cos(a)*r);scene.add(tx);worldObjs.push(tx);}
+  // Car
+  car=new THREE.Group();
+  const body=new THREE.Mesh(new THREE.BoxGeometry(2,0.7,3.5),new THREE.MeshStandardMaterial({color:0xE74C3C,roughness:0.3,metalness:0.4}));body.position.y=0.35;car.add(body);
+  const roof=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.5,2),new THREE.MeshStandardMaterial({color:0xC0392B,roughness:0.3}));roof.position.set(0,0.95,0);car.add(roof);
+  [[1.1,-0.1,1.4],[-1.1,-0.1,1.4],[1.1,-0.1,-1.4],[-1.1,-0.1,-1.4]].forEach(([wx,wy,wz])=>{const wheel=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.3,12),new THREE.MeshStandardMaterial({color:0x111111}));wheel.rotation.z=Math.PI/2;wheel.position.set(wx,wy,wz);car.add(wheel);});
+  car.position.set(trackR,0.5,0);carAngle=0;carVel=0;
+  scene.add(car);worldObjs.push(car);
+  // Hide player
+  if(playerGroup)playerGroup.visible=false;
+  player.pos.set(trackR,0.5,0);
+  raceTime=0;raceLap=0;raceCP=0;raceStarted=true;
+  raceCheckpoints.forEach(c=>c.reached=false);
+  announce('🏎️ START!');addChatMsg('System','Renne 3 Runden! 🏁',null,true);
+}
+function updateRacing(dt){
+  if(!raceStarted)return;
+  raceTime+=dt;document.getElementById('raceTime').textContent=raceTime.toFixed(1);
+  const accel=keys['KeyW']?12:keys['KeyS']?-6:0;
+  const steer=keys['KeyA']?2.2:keys['KeyD']?-2.2:0;
+  carVel+=accel*dt;carVel*=0.95;carVel=Math.max(-8,Math.min(20,carVel));
+  if(Math.abs(carVel)>0.1)carAngle+=steer*dt*(carVel/15);
+  car.position.x+=Math.sin(carAngle)*carVel*dt;car.position.z+=Math.cos(carAngle)*carVel*dt;
+  car.rotation.y=carAngle;
+  player.pos.copy(car.position);player.pos.y=1.5;
+  // Check laps via checkpoints
+  const cp=raceCheckpoints[raceCP%raceCheckpoints.length];
+  const d=Math.sqrt((car.position.x-cp.x)**2+(car.position.z-cp.z)**2);
+  if(d<5){raceCP++;if(raceCP%raceCheckpoints.length===0){raceLap++;document.getElementById('raceRound').textContent=Math.min(raceLap,3);if(raceLap>=3){const t=raceTime;if(t<bestTime){bestTime=t;document.getElementById('raceBest').textContent=t.toFixed(1);}setScore(gameScore+Math.floor(300/t*100));announce('🏆 ZIEL! '+t.toFixed(1)+'s');addChatMsg('System',`Runde geschafft! ${t.toFixed(1)}s 🏁`,null,true);raceTime=0;raceLap=0;raceCP=0;raceCheckpoints.forEach(c=>c.reached=false);}}}
+  // Camera follows car
+  cam.yaw=carAngle+Math.PI;
+  const tx=car.position.x,ty=car.position.y+1,tz=car.position.z;
+  camera.position.set(tx+Math.sin(cam.yaw)*10,ty+5,tz+Math.cos(cam.yaw)*10);camera.lookAt(tx,ty,tz);
+}
+
+// ══════════════════════════════════════════════════════
+// MODE 3: FIGHTING
+// ══════════════════════════════════════════════════════
+let enemies=[],fightCooldown=0,enemyHP=100,fightWave=1;
+function initFighting(){
+  scene.background=new THREE.Color(0x2D0050);scene.fog=new THREE.Fog(0x1A0035,20,80);ambL.intensity=0.4;
+  document.getElementById('fightHud').style.display='flex';
+  player.pos.set(0,2,0);cam.yaw=0;cam.pitch=0.45;
+  setHint('WASD = Bewegen | SPACE = Springen | F = Angreifen');
+  buildFightArena();
+  modeCleanup=()=>{document.getElementById('fightHud').style.display='none';enemies=[];};
+}
+function buildFightArena(){
+  box(0,-0.5,0,30,0.5,30,'stone');
+  // Walls
+  [[0,-0.5,-15],[0,-0.5,15],[-15,-0.5,0],[15,-0.5,0]].forEach(([x,y,z])=>{
+    const b=box(x,1.5,z,Math.abs(x)?0.5:30,4,Math.abs(z)?0.5:30,'stone');platforms.push(b);
+  });
+  // Obstacles
+  for(let i=0;i<8;i++){const b=box((Math.random()-0.5)*20,0.5,(Math.random()-0.5)*20,1.5,1,1.5,'stone');platforms.push(b);}
+  // Torches
+  for(let i=0;i<4;i++){const a=i/4*Math.PI*2;const tx=Math.sin(a)*12,tz=Math.cos(a)*12;cylinder(tx,1,tz,0.1,0.12,1.5,0x888888);const fl=new THREE.PointLight(0xFF6600,2,8);fl.position.set(tx,2.5,tz);scene.add(fl);worldObjs.push(fl);}
+  spawnEnemyWave(1);
+  enemies=[];player.hp=100;enemyHP=100;updateFightHUD();
+}
+function spawnEnemyWave(wave){
+  fightWave=wave;enemies=[];
+  const count=wave;
+  for(let i=0;i<count;i++){
+    const eg=new THREE.Group();
+    const bm=new THREE.MeshStandardMaterial({color:0x9B59B6,roughness:0.8});
+    const hm=new THREE.MeshStandardMaterial({color:0x6C3483,roughness:0.9});
+    eg.add(obj(new THREE.CylinderGeometry(0.38,0.42,1.1,10),bm,0,0,0));
+    eg.add(obj(new THREE.SphereGeometry(0.45,12,10),hm,0,1.15,0,1,1.08,0.95));
+    eg.add(obj(new THREE.SphereGeometry(0.08,8,8),new THREE.MeshStandardMaterial({color:0xFF0000,emissive:0xFF0000,emissiveIntensity:1}),0.17,1.2,0.4));
+    eg.add(obj(new THREE.SphereGeometry(0.08,8,8),new THREE.MeshStandardMaterial({color:0xFF0000,emissive:0xFF0000,emissiveIntensity:1}),-0.17,1.2,0.4));
+    const px=(Math.random()-0.5)*16,pz=(Math.random()-0.5)*16;
+    eg.position.set(px,2,pz);
+    eg.userData={hp:100,speed:2+wave*0.5,attackCD:0};
+    scene.add(eg);worldObjs.push(eg);enemies.push(eg);
+  }
+  announce(`WELLE ${wave}! ${count} Gegner!`);
+  addChatMsg('System',`⚔️ Welle ${wave}! Bekämpfe alle Gegner!`,null,true);
+}
+function updateFightHUD(){
+  document.getElementById('playerHP').style.width=player.hp+'%';
+  document.getElementById('playerHP').style.background=player.hp>50?'#4CAF50':player.hp>25?'#FFC107':'#E74C3C';
+  document.getElementById('enemyHP').style.width=(enemyHP/enemies.length||0)+'%';
+}
+function updateFighting(dt){
+  physicsUpdate(dt);
+  fightCooldown-=dt;
+  if(keys['KeyF']&&fightCooldown<=0){
+    fightCooldown=0.5;
+    // Attack nearby enemies
+    let hit=false;
+    enemies.forEach(e=>{const d=player.pos.distanceTo(e.position);if(d<3.5){e.userData.hp-=25;spawnP(e.position.x,e.position.y+1,e.position.z,0xFF4444,10,1.5,4);playSound('hit');hit=true;}});
+    if(hit)updateFightHUD();
+    // Remove dead enemies
+    enemies=enemies.filter(e=>{if(e.userData.hp<=0){scene.remove(e);setScore(gameScore+100);spawnP(e.position.x,e.position.y,e.position.z,0xFFD700,15,2,5);playSound('win');return false;}return true;});
+    if(enemies.length===0){announce(`WELLE ${fightWave} BESIEGT! 💪`);addChatMsg('System',`Welle ${fightWave} besiegt! 🏆`,null,true);setTimeout(()=>spawnEnemyWave(fightWave+1),2000);}
+    updateFightHUD();
+  }
+  // Enemy AI
+  enemies.forEach(e=>{
+    const dir=player.pos.clone().sub(e.position);const dist=dir.length();
+    if(dist>1){dir.normalize();e.position.x+=dir.x*e.userData.speed*dt;e.position.z+=dir.z*e.userData.speed*dt;}
+    e.rotation.y=Math.atan2(-dir.x,-dir.z);
+    e.userData.attackCD-=dt;
+    if(dist<2&&e.userData.attackCD<=0){e.userData.attackCD=1.5;player.hp-=10;spawnP(player.pos.x,player.pos.y+1,player.pos.z,0xFF0000,6,1,3);updateFightHUD();if(player.hp<=0){player.hp=100;announce('💀 BESIEGT! Respawn...');deathCD=1;player.pos.set(0,2,0);}}
+    // Bob
+    e.position.y=2+Math.sin(Date.now()*0.003+e.userData.speed)*0.1;
+  });
+  if(player.pos.y<-3){player.pos.set(0,2,0);player.vel.set(0,0,0);}
+}
+
+// ══════════════════════════════════════════════════════
+// MODE 4: BUILDING
+// ══════════════════════════════════════════════════════
+let buildBlocks=[],selectedBuildTex='grass',buildGhost=null,raycaster=new THREE.Raycaster();
+const buildTextures=['grass','stone','wood','brick','sand','road','water'];
+const buildColors={'grass':0x4a7c2f,'stone':0x888888,'wood':0x8B5E3C,'brick':0xC0392B,'sand':0xD4B483,'road':0x444444,'water':0x1a6aaa};
+function initBuilding(){
+  scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0xC9E8F5,40,150);ambL.intensity=0.6;
+  player.pos.set(0,2,0);cam.yaw=0;cam.pitch=0.45;
+  // Build toolbar
+  const bar=document.getElementById('buildBar');bar.style.display='flex';
+  bar.innerHTML='<span id="buildInfo" style="color:#ccc;font-size:11px;pointer-events:none">Klick=Platzieren | R=Löschen</span>';
+  buildTextures.forEach(t=>{const btn=document.createElement('div');btn.className='buildBlock'+(t===selectedBuildTex?' selected':'');btn.style.background=`#${buildColors[t].toString(16).padStart(6,'0')}`;btn.title=t;btn.onclick=()=>{selectedBuildTex=t;document.querySelectorAll('.buildBlock').forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');};bar.appendChild(btn);});
+  // Ground grid
+  for(let x=-5;x<=5;x++)for(let z=-5;z<=5;z++){const b=box(x*2,-0.5,z*2,2,0.5,2,'grass');platforms.push(b);}
+  // Ghost block
+  buildGhost=new THREE.Mesh(new THREE.BoxGeometry(2,2,2),new THREE.MeshStandardMaterial({color:0xFFD700,transparent:true,opacity:0.35,wireframe:true}));
+  scene.add(buildGhost);
+  setHint('Klick = Block platzieren | R = Block löschen | WASD = Bewegen');
+  renderer.domElement.addEventListener('click',onBuildClick);
+  modeCleanup=()=>{document.getElementById('buildBar').style.display='none';renderer.domElement.removeEventListener('click',onBuildClick);if(buildGhost)scene.remove(buildGhost);buildBlocks.forEach(b=>scene.remove(b));buildBlocks=[];};
+}
+function onBuildClick(e){
+  if(e.button!==0||e.target!==renderer.domElement)return;
+  const nx=(e.clientX/innerWidth)*2-1,ny=-(e.clientY/innerHeight)*2+1;
+  raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
+  const hits=raycaster.intersectObjects([...platforms,...buildBlocks]);
+  if(hits.length>0){
+    const hit=hits[0];const n=hit.face.normal;const p=hit.point.clone().add(n.multiplyScalar(1.01));
+    const gx=Math.round(p.x/2)*2,gy=Math.round(p.y/2)*2,gz=Math.round(p.z/2)*2;
+    if(keys['KeyR']){
+      // Remove block
+      const idx=buildBlocks.findIndex(b=>Math.abs(b.position.x-gx)<0.1&&Math.abs(b.position.y-gy)<0.1&&Math.abs(b.position.z-gz)<0.1);
+      if(idx>=0){scene.remove(buildBlocks[idx]);buildBlocks.splice(idx,1);setScore(gameScore+1);}
+    }else{
+      const nb=box(gx,gy,gz,2,2,2,selectedBuildTex);buildBlocks.push(nb);platforms.push(nb);playSound('place');setScore(gameScore+5);spawnP(gx,gy+1,gz,buildColors[selectedBuildTex],6,0.8,3);
+    }
+  }
+}
+function updateBuilding(dt){
+  physicsUpdate(dt);
+  // Ghost block preview
+  const nx=0,ny=0;raycaster.setFromCamera(new THREE.Vector2(nx,ny),camera);
+  const hits=raycaster.intersectObjects([...platforms,...buildBlocks]);
+  if(hits.length>0){const hit=hits[0];const n=hit.face.normal.clone();const p=hit.point.clone().add(n.multiplyScalar(1.01));buildGhost.position.set(Math.round(p.x/2)*2,Math.round(p.y/2)*2,Math.round(p.z/2)*2);buildGhost.visible=true;}
+  else buildGhost.visible=false;
+  if(player.pos.y<-5){player.pos.set(0,2,0);player.vel.set(0,0,0);}
+}
+
+// ══════════════════════════════════════════════════════
+// MODE 5: MINIGAMES
+// ══════════════════════════════════════════════════════
+let currentMini=null,miniScore=0;
+const miniGames=[
+  {name:'Quiz',desc:'Beantworte Fragen!',fn:startQuiz},
+  {name:'Reaktion',desc:'Klick wenn GRÜN!',fn:startReaction},
+  {name:'Mathe Blitz',desc:'Rechne schnell!',fn:startMath},
+  {name:'Farben',desc:'Klick die richtige Farbe!',fn:startColors},
+  {name:'Tippen',desc:'Tippe das Wort nach!',fn:startTyping},
+];
+function initMinigames(){
+  scene.background=new THREE.Color(0x1a1a2e);scene.fog=new THREE.Fog(0x1a1a2e,30,100);
+  player.pos.set(0,2,0);cam.pitch=0.45;
+  // Build mini arena
+  box(0,-0.5,0,20,0.5,20,'stone');
+  for(let i=0;i<5;i++){const a=i/5*Math.PI*2;const b=box(Math.sin(a)*6,0.5,Math.cos(a)*6,2,1,2,'stone');platforms.push(b);}
+  setHint('Klick auf ein Minispiel unten!');
+  showMiniMenu();
+  modeCleanup=()=>{document.getElementById('miniUI').style.display='none';currentMini=null;};
+}
+function showMiniMenu(){
+  const ui=document.getElementById('miniUI');ui.style.display='block';
+  ui.innerHTML=`<h2>🎲 MINISPIELE</h2><p>Wähle ein Spiel:<br>Gesamt: ⭐ ${miniScore}</p>${miniGames.map((g,i)=>`<button class="miniBtn" onclick="startMini(${i})">${g.name}<br><small style="font-size:10px;font-weight:400">${g.desc}</small></button>`).join('')}`;
+}
+function startMini(i){miniGames[i].fn();}
+function startQuiz(){
+  currentMini='quiz';
+  const qs=[{q:'Hauptstadt von Deutschland?',a:['Berlin','München','Hamburg','Frankfurt'],c:0},{q:'2+2×2=?',a:['8','6','4','10'],c:1},{q:'Wann fiel die Berliner Mauer?',a:['1989','1991','1987','1993'],c:0},{q:'Wie viele Planeten hat unser Sonnensystem?',a:['8','9','7','10'],c:0},{q:'Was ist H2O?',a:['Wasser','Sauerstoff','Helium','Salz'],c:0}];
+  let qi=0,score=0;
+  function ask(){
+    if(qi>=qs.length){document.getElementById('miniUI').innerHTML=`<h2>Quiz beendet!</h2><p>Score: ${score}/${qs.length}</p><button class="miniBtn" onclick="showMiniMenu()">Zurück</button>`;miniScore+=score*50;setScore(gameScore+score*50);return;}
+    const q=qs[qi];document.getElementById('miniUI').innerHTML=`<h2>❓ Frage ${qi+1}/${qs.length}</h2><p>${q.q}</p>${q.a.map((a,i)=>`<button class="miniBtn" onclick="quizAns(${i})">${a}</button>`).join('')}`;
+    window.quizAns=(ans)=>{if(ans===q.c){score++;spawnP(0,3,0,0x00FF88,12,2,5);playSound('win');}else{spawnP(0,3,0,0xFF4444,8,2,4);playSound('hit');}qi++;ask();};
+  }ask();
+}
+function startReaction(){
+  currentMini='reaction';let rScore=0,phase='wait';
+  function next(){
+    document.getElementById('miniUI').innerHTML=`<h2>⚡ REAKTION</h2><p style="font-size:28px;color:#888">WARTE...</p><p>Score: ${rScore}/5</p>`;
+    const wait=1000+Math.random()*2000;
+    setTimeout(()=>{
+      if(currentMini!=='reaction')return;
+      document.getElementById('miniUI').innerHTML=`<h2>⚡ REAKTION</h2><p style="font-size:40px;color:#00FF44">JETZT KLICKEN!</p>`;
+      const t=Date.now();phase='green';
+      document.getElementById('miniUI').onclick=()=>{if(phase!=='green')return;phase='wait';const ms=Date.now()-t;rScore++;spawnP(0,3,0,0x00FF88,10,2,5);playSound('win');document.getElementById('miniUI').onclick=null;if(rScore>=5){document.getElementById('miniUI').innerHTML=`<h2>Fertig! ⚡</h2><p>Reaktion: ~${ms}ms</p><button class="miniBtn" onclick="showMiniMenu()">Zurück</button>`;miniScore+=rScore*30;setScore(gameScore+rScore*30);}else next();};
+    },wait);
+  }next();
+}
+function startMath(){
+  currentMini='math';let ms=0,lives=3;
+  function next(){
+    const a=Math.floor(Math.random()*20)+1,b=Math.floor(Math.random()*20)+1;const ops=['+','-','×'];const op=ops[Math.floor(Math.random()*ops.length)];const ans=op==='+'?a+b:op==='-'?a-b:a*b;
+    const wrongs=[ans+Math.floor(Math.random()*5)+1,ans-Math.floor(Math.random()*5)-1,ans*2];
+    const opts=[ans,...wrongs.slice(0,3)].sort(()=>Math.random()-0.5);
+    document.getElementById('miniUI').innerHTML=`<h2>🧮 ${a} ${op} ${b} = ?</h2><p>❤️ ${lives} | ⭐ ${ms}</p>${opts.map(o=>`<button class="miniBtn" onclick="mathAns(${o},${ans})">${o}</button>`).join('')}`;
+    window.mathAns=(picked,correct)=>{if(picked===correct){ms++;spawnP(0,3,0,0x00FF88,10,2,5);playSound('win');}else{lives--;if(lives<=0){document.getElementById('miniUI').innerHTML=`<h2>Mathe Blitz!</h2><p>Score: ${ms}</p><button class="miniBtn" onclick="showMiniMenu()">Zurück</button>`;miniScore+=ms*40;setScore(gameScore+ms*40);return;}}next();};
+  }next();
+}
+function startColors(){
+  currentMini='colors';let cs=0,liv=3;
+  const cols2=[{name:'ROT',c:'#E74C3C'},{name:'BLAU',c:'#3498DB'},{name:'GRÜN',c:'#2ECC71'},{name:'GELB',c:'#F1C40F'},{name:'LILA',c:'#9B59B6'},{name:'ORANGE',c:'#E67E22'}];
+  function next(){
+    const target=cols2[Math.floor(Math.random()*cols2.length)];const opts=[...cols2].sort(()=>Math.random()-0.5).slice(0,4);if(!opts.find(o=>o.name===target.name))opts[0]=target;opts.sort(()=>Math.random()-0.5);
+    document.getElementById('miniUI').innerHTML=`<h2 style="color:${target.c};font-size:32px">${target.name}</h2><p>Klick die richtige Farbe! ❤️${liv} ⭐${cs}</p>${opts.map(o=>`<button class="miniBtn" style="background:${o.c};color:#fff" onclick="colorAns('${o.name}','${target.name}')">${o.name}</button>`).join('')}`;
+    window.colorAns=(picked,correct)=>{if(picked===correct){cs++;spawnP(0,3,0,0x00FF88,10,2,5);playSound('win');}else{liv--;if(liv<=0){document.getElementById('miniUI').innerHTML=`<h2>Farben!</h2><p>Score: ${cs}</p><button class="miniBtn" onclick="showMiniMenu()">Zurück</button>`;miniScore+=cs*35;setScore(gameScore+cs*35);return;}}next();};
+  }next();
+}
+function startTyping(){
+  currentMini='typing';let ts=0;
+  const words=['OBBY','ROBLOX','BLOCKWORLD','SPIELEN','SPRINGEN','RENNEN','BAUEN','KÄMPFEN','SAMMELN','GEWINNEN'];
+  function next(){
+    const word=words[Math.floor(Math.random()*words.length)];
+    document.getElementById('miniUI').innerHTML=`<h2>⌨️ TIPPEN</h2><p style="font-size:28px;letter-spacing:4px;color:#FFD700">${word}</p><input id="typeIn" style="font-size:18px;padding:8px 12px;background:#333;color:#fff;border:2px solid #FFD700;border-radius:8px;outline:none;width:200px;text-align:center" placeholder="Tippe hier..." autocomplete="off"/><br><br><button class="miniBtn" onclick="checkType('${word}')">✓ Prüfen</button><p style="margin-top:8px;color:#aaa">Score: ${ts}</p>`;
+    setTimeout(()=>{const inp=document.getElementById('typeIn');if(inp)inp.focus();},100);
+    window.checkType=(w)=>{const v=document.getElementById('typeIn')?.value?.trim()?.toUpperCase();if(v===w){ts++;spawnP(0,3,0,0x00FF88,10,2,5);playSound('win');}else{spawnP(0,3,0,0xFF4444,8,2,4);}if(ts>=5){document.getElementById('miniUI').innerHTML=`<h2>Tippen!</h2><p>Score: ${ts}/5</p><button class="miniBtn" onclick="showMiniMenu()">Zurück</button>`;miniScore+=ts*25;setScore(gameScore+ts*25);}else next();};
+  }next();
+}
+function updateMinigames(dt){
+  physicsUpdate(dt);
+  if(player.pos.y<-5){player.pos.set(0,2,0);player.vel.set(0,0,0);}
+}
+
+// ══════════════════════════════════════════════════════
+// MODE 6: LIFE (Brookhaven Style)
+// ══════════════════════════════════════════════════════
+let lifeMoney=1000,lifeHunger=100,lifeEnergy=100,lifeTimer=0;
+let lifeCar=null,inLifeCar=false,lifeCarVel=0,lifeCarAngle=0;
+let lifeInteractables=[];
+function initLife(){
+  scene.background=new THREE.Color(0x87CEEB);scene.fog=new THREE.Fog(0xC9E8F5,40,150);ambL.intensity=0.6;
+  document.getElementById('lifeHud').style.display='block';
+  player.pos.set(0,2,0);cam.yaw=0;cam.pitch=0.45;
+  setHint('WASD = Bewegen | E = Interagieren | F = Auto ein/aussteigen');
+  buildLifeWorld();
+  modeCleanup=()=>{document.getElementById('lifeHud').style.display='none';lifeInteractables=[];if(lifeCar)scene.remove(lifeCar);lifeCar=null;};
+}
+function buildLifeWorld(){
+  lifeInteractables=[];
+  // Ground
+  box(0,-0.5,0,100,0.5,100,'grass');
+  // Roads
+  box(0,-0.4,0,8,0.2,100,'road');box(0,-0.4,0,100,0.2,8,'road');
+  // HOUSE
+  buildHouse(-20,0,-20);
+  // STORE
+  buildStore(15,0,-15);
+  // PARK
+  buildPark(-10,0,15);
+  // GYM
+  buildGym(20,0,15);
+  // Car on road
+  lifeCar=new THREE.Group();
+  const body2=new THREE.Mesh(new THREE.BoxGeometry(2.2,0.8,4),new THREE.MeshStandardMaterial({color:0x27AE60,roughness:0.3,metalness:0.4}));body2.position.y=0.4;lifeCar.add(body2);
+  const roof2=new THREE.Mesh(new THREE.BoxGeometry(1.6,0.55,2.2),new THREE.MeshStandardMaterial({color:0x1E8449,roughness:0.3}));roof2.position.set(0,1.1,0);lifeCar.add(roof2);
+  [[1.2,-0.2,1.5],[-1.2,-0.2,1.5],[1.2,-0.2,-1.5],[-1.2,-0.2,-1.5]].forEach(([wx,wy,wz])=>{const w2=new THREE.Mesh(new THREE.CylinderGeometry(0.4,0.4,0.3,12),new THREE.MeshStandardMaterial({color:0x111111}));w2.rotation.z=Math.PI/2;w2.position.set(wx,wy,wz);lifeCar.add(w2);});
+  lifeCar.position.set(5,0.5,0);lifeCarAngle=0;scene.add(lifeCar);worldObjs.push(lifeCar);
+  lifeInteractables.push({pos:{x:5,y:0.5,z:0},label:'🚗 F = Auto einsteigen',type:'car'});
+  announce('🏠 Willkommen in BlockWorld Life!');
+  addChatMsg('System','Erkunde die Welt! Haus, Shop, Park & Gym! 🌍',null,true);
+}
+function buildHouse(x,y,z){
+  // Foundation
+  box(x,0,z,12,0.3,10,'stone');
+  // Walls
+  [[x,2,z-4.8],[x,2,z+4.8],[x-5.7,2,z],[x+5.7,2,z]].forEach(([wx,wy,wz],i)=>{const b=box(wx,wy,wz,i<2?12:0.5,4,i<2?0.5:10,'brick');platforms.push(b);});
+  // Roof
+  const roofG=new THREE.Group();for(let i=0;i<8;i++){const s=box(x,4+i*0.4,z,12-i*1.2,0.4,10-i*0.8,'roof');worldObjs.push(s);}
+  // Door
+  const door=new THREE.Mesh(new THREE.BoxGeometry(1.5,2.5,0.1),new THREE.MeshStandardMaterial({color:0x5D3A1A,roughness:0.7}));door.position.set(x,1.3,z-4.9);scene.add(door);worldObjs.push(door);
+  // Windows
+  [[x-3,2.2,z-4.9],[x+3,2.2,z-4.9]].forEach(([wx,wy,wz])=>{const w=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.2,0.1),new THREE.MeshStandardMaterial({color:0x87CEEB,transparent:true,opacity:0.6}));w.position.set(wx,wy,wz);scene.add(w);worldObjs.push(w);});
+  // Interior
+  box(x,0.2,z,11,0.1,9,'wood');
+  lifeInteractables.push({pos:{x,y:1,z:z-4},label:'🏠 Dein Haus',type:'house'});
+  // Mailbox
+  box(x+6.5,0.5,z-5,0.4,1,0.4,'stone');lifeInteractables.push({pos:{x:x+6.5,y:1,z:z-5},label:'📬 Briefkasten - E drücken',type:'mailbox'});
+}
+function buildStore(x,y,z){
+  [[x,2,z-4],[x,2,z+4],[x-5,2,z],[x+5,2,z]].forEach(([wx,wy,wz],i)=>{const b=box(wx,wy,wz,i<2?10:0.5,4,i<2?0.5:8,'stone');platforms.push(b);});
+  box(x,0.1,z,9,0.1,7,'road');
+  // Sign
+  const sign=new THREE.Mesh(new THREE.BoxGeometry(4,1,0.1),new THREE.MeshStandardMaterial({color:0xF1C40F,emissive:0x888800,emissiveIntensity:0.3}));sign.position.set(x,4.5,z-4.1);scene.add(sign);worldObjs.push(sign);
+  const sLight=new THREE.PointLight(0xFFFF00,1.5,8);sLight.position.set(x,4,z-3);scene.add(sLight);worldObjs.push(sLight);
+  lifeInteractables.push({pos:{x,y:1,z:z-3},label:'🛒 Shop - E = Kaufen (+Hunger)',type:'shop'});
+}
+function buildPark(x,y,z){
+  // Grass area
+  box(x,0.01,z,18,0.1,14,'grass');
+  // Trees
+  [-5,0,5].forEach(ox=>[-4,4].forEach(oz=>{const tg=new THREE.Group();const tm=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.25,1.8,7),new THREE.MeshStandardMaterial({color:0x8B5E3C}));tm.position.y=0.9;tg.add(tm);[[0,1.8,1.8],[0.3,2.6,1.3],[0.6,3.2,0.85]].forEach(([dy,ry2,r])=>{const l=new THREE.Mesh(new THREE.ConeGeometry(r,1.3,7),new THREE.MeshStandardMaterial({color:0x2d6a1f}));l.position.y=1.8+dy;tg.add(l);});tg.position.set(x+ox,0,z+oz);scene.add(tg);worldObjs.push(tg);}));
+  // Bench
+  box(x,0.4,z,3,0.2,0.6,'wood');box(x-0.8,0.7,z-0.25,0.15,0.6,0.6,'wood');box(x+0.8,0.7,z-0.25,0.15,0.6,0.6,'wood');
+  lifeInteractables.push({pos:{x,y:1,z},label:'🌳 Park - E = Ausruhen (+Energie)',type:'park'});
+}
+function buildGym(x,y,z){
+  [[x,2,z-4],[x,2,z+4],[x-5,2,z],[x+5,2,z]].forEach(([wx,wy,wz],i)=>{const b=box(wx,wy,wz,i<2?10:0.5,4.5,i<2?0.5:8,'stone');platforms.push(b);});
+  box(x,0.1,z,9,0.1,7,'stone');
+  // Equipment
+  sphere(x-2,1.5,z,0.5,0x888888);sphere(x+2,1.5,z,0.5,0x888888);box(x,1,z,0.2,2,0.2,'stone');
+  const gymLight=new THREE.PointLight(0x8888FF,2,10);gymLight.position.set(x,4,z);scene.add(gymLight);worldObjs.push(gymLight);
+  lifeInteractables.push({pos:{x,y:1,z},label:'🏋️ Gym - E = Trainieren (+Energie)',type:'gym'});
+}
+let lifeInteractTimer=0;
+function updateLife(dt){
+  if(!inLifeCar){
+    physicsUpdate(dt);
+    // E = interact
+    lifeInteractTimer+=dt;
+    if(keys['KeyE']&&lifeInteractTimer>0.5){
+      lifeInteractTimer=0;
+      for(let ia of lifeInteractables){
+        const d=Math.sqrt((player.pos.x-ia.pos.x)**2+(player.pos.z-ia.pos.z)**2);
+        if(d<4){
+          if(ia.type==='shop'){lifeMoney-=50;lifeHunger=Math.min(100,lifeHunger+30);announce('🛒 -50€ +Hunger!');addChatMsg('System','Du hast eingekauft! 🛒',null,true);}
+          else if(ia.type==='park'){lifeEnergy=Math.min(100,lifeEnergy+20);announce('🌳 +Energie!');addChatMsg('System','Du ruhst dich aus 😌',null,true);}
+          else if(ia.type==='gym'){lifeMoney-=20;lifeEnergy=Math.min(100,lifeEnergy+15);announce('🏋️ -20€ +Energie!');addChatMsg('System','Training läuft! 💪',null,true);}
+          else if(ia.type==='mailbox'){lifeMoney+=100;announce('📬 +100€ Post!');addChatMsg('System','Du hast Post bekommen! 100€ 📬',null,true);}
+          else if(ia.type==='house'){lifeEnergy=Math.min(100,lifeEnergy+10);lifeHunger=Math.min(100,lifeHunger+10);announce('🏠 Zuhause!');}
+          setScore(lifeMoney);
+        }
+      }
+    }
+    if(keys['KeyF']){const d=Math.sqrt((player.pos.x-lifeCar.position.x)**2+(player.pos.z-lifeCar.position.z)**2);if(d<4){inLifeCar=true;playerGroup.visible=false;announce('🚗 Auto!');}}
+    // Nearby label
+    let nearLabel='';for(let ia of lifeInteractables){const d=Math.sqrt((player.pos.x-ia.pos.x)**2+(player.pos.z-ia.pos.z)**2);if(d<4){nearLabel=ia.label;break;}}
+    setHint(nearLabel||'WASD=Bewegen | E=Interagieren | F=Auto');
+  }else{
+    // Driving
+    const accel2=keys['KeyW']?10:keys['KeyS']?-5:0;const steer2=keys['KeyA']?2:keys['KeyD']?-2:0;
+    lifeCarVel+=accel2*dt;lifeCarVel*=0.92;lifeCarVel=Math.max(-6,Math.min(16,lifeCarVel));
+    if(Math.abs(lifeCarVel)>0.1)lifeCarAngle+=steer2*dt*(lifeCarVel/12);
+    lifeCar.position.x+=Math.sin(lifeCarAngle)*lifeCarVel*dt;lifeCar.position.z+=Math.cos(lifeCarAngle)*lifeCarVel*dt;lifeCar.rotation.y=lifeCarAngle;
+    player.pos.copy(lifeCar.position);player.pos.y=1.5;
+    cam.yaw=lifeCarAngle+Math.PI;
+    const tx=lifeCar.position.x,ty=lifeCar.position.y+1,tz=lifeCar.position.z;
+    camera.position.set(tx+Math.sin(cam.yaw)*10,ty+5,tz+Math.cos(cam.yaw)*10);camera.lookAt(tx,ty,tz);
+    if(keys['KeyF']){inLifeCar=false;playerGroup.visible=true;player.pos.set(lifeCar.position.x+2,2,lifeCar.position.z);announce('🚗 Ausgestiegen!');}
+    setHint('WASD=Fahren | F=Aussteigen');
+    return; // skip cam update below
+  }
+  // Life stats decay
+  lifeTimer+=dt;if(lifeTimer>5){lifeTimer=0;lifeHunger=Math.max(0,lifeHunger-2);lifeEnergy=Math.max(0,lifeEnergy-1);}
+  document.getElementById('money').textContent=lifeMoney;
+  document.getElementById('hunger').textContent=lifeHunger;
+  document.getElementById('energy').textContent=lifeEnergy;
+  if(player.pos.y<-5){player.pos.set(0,2,0);player.vel.set(0,0,0);}
+}
+
+// ══════════════════════════════════════════════════════
+// MAIN LOOP
+// ══════════════════════════════════════════════════════
+let lastT=0;
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt=Math.min((ts-lastT)/1000,0.05);lastT=ts;
+  if(currentMode){
+    if(currentMode==='obby') updateObby(dt);
+    else if(currentMode==='racing') updateRacing(dt);
+    else if(currentMode==='fighting') updateFighting(dt);
+    else if(currentMode==='building') updateBuilding(dt);
+    else if(currentMode==='minigames') updateMinigames(dt);
+    else if(currentMode==='life') updateLife(dt);
+    else if(currentMode==='studio') { physicsUpdate(dt); }
+    if(!(currentMode==='racing'||(currentMode==='life'&&inLifeCar))) updateCam();
+    sun.position.set(player.pos.x+20,player.pos.y+40,player.pos.z+15);
+  }
+  updateP(dt);
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(loop);
+startBotChat();
+// ======================================================
+// STUDIO MODE
+// ======================================================
+let studioGames = [];
+let studioCurrentGame = null;
+let studioStep = 'menu'; // menu | create | edit | publish | gallery
+
+function loadStudioGames() {
+  try { studioGames = JSON.parse(localStorage.getItem('rbu_studio_games') || '[]'); } catch(e){ studioGames=[]; }
+}
+function saveStudioGames() {
+  try { localStorage.setItem('rbu_studio_games', JSON.stringify(studioGames)); } catch(e){}
+}
+
+function initStudio() {
+  scene.background = new THREE.Color(0x0a0a1a);
+  scene.fog = new THREE.Fog(0x0a0a1a, 40, 120);
+  ambL.intensity = 0.5;
+  // Simple platform to stand on
+  const ground = box(0, -0.5, 0, 30, 0.5, 30, 'stone');
+  platforms.push(ground);
+  // Decorative building blocks around
+  [[4,0.5,4],[4,0.5,-4],[-4,0.5,4],[-4,0.5,-4]].forEach(([x,y,z]) => {
+    const b = box(x,y,z,1.5,1,1.5,'neon');
+    const pl = new THREE.PointLight(0x00FFFF,1.5,5);
+    pl.position.set(x,y+2,z);
+    scene.add(pl); worldObjs.push(pl);
+  });
+  player.pos.set(0,2,0); cam.yaw=0; cam.pitch=0.45;
+  loadStudioGames();
+  showStudioUI();
+  setHint('Willkommen im Roblox Ultra Studio! 🎨');
+  modeCleanup = () => { closeStudioUI(); };
+}
+
+function closeStudioUI() {
+  const el = document.getElementById('studioUI');
+  if(el) el.remove();
+}
+
+function showStudioUI() {
+  closeStudioUI();
+  const el = document.createElement('div');
+  el.id = 'studioUI';
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.88);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:20px;overflow-y:auto;font-family:Segoe UI,sans-serif;';
+  
+  const published = studioGames.filter(g => g.published);
+  const drafts = studioGames.filter(g => !g.published);
+
+  el.innerHTML = `
+    <div style="max-width:800px;width:100%">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+        <div>
+          <h1 style="font-size:28px;font-weight:900;color:#FF69B4;text-shadow:0 0 20px #FF69B4;">🎨 Roblox Ultra Studio</h1>
+          <p style="color:#aaa;font-size:13px;">Erstelle dein eigenes Spiel und veröffentliche es!</p>
+        </div>
+        <button onclick="closeStudioUI();goMenu();" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 16px;color:#fff;cursor:pointer;font-size:12px;">✕ Schließen</button>
+      </div>
+
+      <!-- CREATE NEW -->
+      <div style="background:rgba(255,105,180,0.1);border:2px dashed rgba(255,105,180,0.4);border-radius:16px;padding:24px;text-align:center;cursor:pointer;margin-bottom:24px;transition:all 0.2s;" onclick="showCreateGame()" onmouseover="this.style.background='rgba(255,105,180,0.2)'" onmouseout="this.style.background='rgba(255,105,180,0.1)'">
+        <div style="font-size:40px">🎮</div>
+        <div style="font-size:16px;font-weight:700;color:#FF69B4;margin:8px 0">+ Neues Spiel erstellen</div>
+        <div style="font-size:12px;color:#aaa">Wähle ein Template und passe es an!</div>
+      </div>
+
+      <!-- PUBLISHED GAMES -->
+      ${published.length > 0 ? `
+      <h2 style="color:#FFD700;font-size:16px;margin-bottom:12px">🌍 Veröffentlichte Spiele (${published.length})</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:24px">
+        ${published.map(g => studioGameCard(g, true)).join('')}
+      </div>` : ''}
+
+      <!-- DRAFTS -->
+      ${drafts.length > 0 ? `
+      <h2 style="color:#aaa;font-size:16px;margin-bottom:12px">📝 Entwürfe (${drafts.length})</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:24px">
+        ${drafts.map(g => studioGameCard(g, false)).join('')}
+      </div>` : ''}
+
+      <!-- COMMUNITY GALLERY -->
+      <h2 style="color:#88AAFF;font-size:16px;margin-bottom:12px">🌐 Community Spiele</h2>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px">
+        ${getCommunityGames().map(g => communityGameCard(g)).join('')}
+      </div>
+    </div>
+  `;
+  document.body.appendChild(el);
+}
+
+function studioGameCard(g, published) {
+  return `<div style="background:rgba(255,255,255,0.06);border:2px solid ${published?'#4CAF50':'rgba(255,255,255,0.15)'};border-radius:12px;overflow:hidden;cursor:pointer;">
+    <div style="height:80px;background:${g.color||'#333'};display:flex;align-items:center;justify-content:center;font-size:36px">${g.icon||'🎮'}</div>
+    <div style="padding:10px">
+      <div style="font-weight:700;font-size:13px;color:#fff;margin-bottom:4px">${g.name}</div>
+      <div style="font-size:11px;color:#aaa;margin-bottom:8px">${g.genre} • ${g.plays||0} Plays</div>
+      <div style="font-size:10px;color:${published?'#4CAF50':'#FFD700'};margin-bottom:8px">${published?'✅ Veröffentlicht':'📝 Entwurf'}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button onclick="editGame('${g.id}')" style="background:#3498DB;color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:10px;font-weight:700;cursor:pointer;">✏️ Bearbeiten</button>
+        ${!published ? `<button onclick="publishGame('${g.id}')" style="background:#4CAF50;color:#000;border:none;border-radius:5px;padding:4px 10px;font-size:10px;font-weight:700;cursor:pointer;">🚀 Veröffentlichen</button>` : `<button onclick="updateGame('${g.id}')" style="background:#FF8C00;color:#000;border:none;border-radius:5px;padding:4px 10px;font-size:10px;font-weight:700;cursor:pointer;">📤 Update</button>`}
+        <button onclick="deleteGame('${g.id}')" style="background:#E74C3C;color:#fff;border:none;border-radius:5px;padding:4px 10px;font-size:10px;font-weight:700;cursor:pointer;">🗑</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+function communityGameCard(g) {
+  return `<div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;overflow:hidden;cursor:pointer;" onclick="playCommunityGame('${g.id}')">
+    <div style="height:80px;background:${g.color};display:flex;align-items:center;justify-content:center;font-size:36px">${g.icon}</div>
+    <div style="padding:10px">
+      <div style="font-weight:700;font-size:13px;color:#fff">${g.name}</div>
+      <div style="font-size:11px;color:#aaa;margin:3px 0">${g.author} • ${g.genre}</div>
+      <div style="font-size:11px;color:#88AAFF">${g.plays.toLocaleString()} Plays ⭐${g.rating}</div>
+    </div>
+  </div>`;
+}
+
+function getCommunityGames() {
+  return [
+    {id:'c1',name:'Sky Obby Pro',author:'Alex',genre:'Obby',icon:'☁️',color:'linear-gradient(135deg,#87CEEB,#4682B4)',plays:15420,rating:'4.8'},
+    {id:'c2',name:'Lava Escape',author:'Jordan',genre:'Obby',icon:'🌋',color:'linear-gradient(135deg,#8B0000,#FF4500)',plays:8930,rating:'4.6'},
+    {id:'c3',name:'Rainbow Race',author:'Taylor',genre:'Racing',icon:'🌈',color:'linear-gradient(135deg,#FF69B4,#9B59B6)',plays:22100,rating:'4.9'},
+    {id:'c4',name:'Monster Arena',author:'Morgan',genre:'Fighting',icon:'👹',color:'linear-gradient(135deg,#2D0050,#6C3483)',plays:5670,rating:'4.4'},
+    {id:'c5',name:'Dream City',author:'Casey',genre:'Leben',icon:'🏙️',color:'linear-gradient(135deg,#1a1a2e,#16213e)',plays:31200,rating:'4.7'},
+    {id:'c6',name:'Candy Kingdom',author:'Robin',genre:'Adventure',icon:'🍭',color:'linear-gradient(135deg,#FF1493,#FF69B4)',plays:9800,rating:'4.5'},
+  ];
+}
+
+const TEMPLATES = [
+  {id:'obby',name:'Obby Template',icon:'🏃',color:'linear-gradient(135deg,#87CEEB,#5C8A3C)',genre:'Obby',desc:'Hindernisparcours mit Plattformen'},
+  {id:'racing',name:'Racing Template',icon:'🏎️',color:'linear-gradient(135deg,#FF6600,#333)',genre:'Racing',desc:'Autorennen auf einer Strecke'},
+  {id:'tycoon',name:'Tycoon Template',icon:'💰',color:'linear-gradient(135deg,#FFD700,#FF8C00)',genre:'Tycoon',desc:'Baue und verdiene Geld'},
+  {id:'survival',name:'Survival Template',icon:'🌿',color:'linear-gradient(135deg,#2d6a1f,#8B4513)',genre:'Survival',desc:'Überlebe in der Wildnis'},
+  {id:'citylife',name:'City Life Template',icon:'🏙️',color:'linear-gradient(135deg,#1a1a2e,#3498DB)',genre:'Leben',desc:'Lebe in einer Stadt'},
+  {id:'blank',name:'Leeres Projekt',icon:'📄',color:'linear-gradient(135deg,#333,#555)',genre:'Custom',desc:'Starte von Null'},
+];
+
+function showCreateGame() {
+  closeStudioUI();
+  const el = document.createElement('div');
+  el.id = 'studioUI';
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:20px;overflow-y:auto;font-family:Segoe UI,sans-serif;';
+  el.innerHTML = `
+    <div style="max-width:700px;width:100%">
+      <div style="display:flex;align-items:center;gap:16px;margin-bottom:24px">
+        <button onclick="showStudioUI()" style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:8px 14px;color:#fff;cursor:pointer;">← Zurück</button>
+        <h1 style="font-size:24px;font-weight:900;color:#FF69B4;">🎮 Neues Spiel</h1>
+      </div>
+      
+      <div style="background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:20px;margin-bottom:20px">
+        <label style="font-size:13px;color:#aaa;display:block;margin-bottom:6px">Spielname *</label>
+        <input id="studioName" placeholder="Mein Cooles Spiel..." maxlength="40" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:10px 14px;color:#fff;font-size:14px;outline:none;margin-bottom:12px;box-sizing:border-box;"/>
+        <label style="font-size:13px;color:#aaa;display:block;margin-bottom:6px">Beschreibung</label>
+        <textarea id="studioDesc" placeholder="Beschreibe dein Spiel..." maxlength="200" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:8px;padding:10px 14px;color:#fff;font-size:13px;outline:none;resize:none;height:70px;box-sizing:border-box;"></textarea>
+      </div>
+
+      <h3 style="color:#FFD700;margin-bottom:12px;font-size:15px">Template wählen:</h3>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:20px" id="templateGrid">
+        ${TEMPLATES.map(t => `
+          <div class="tmpl" data-id="${t.id}" onclick="selectTemplate('${t.id}')" style="background:rgba(255,255,255,0.05);border:2px solid rgba(255,255,255,0.1);border-radius:10px;overflow:hidden;cursor:pointer;transition:all 0.2s;">
+            <div style="height:60px;background:${t.color};display:flex;align-items:center;justify-content:center;font-size:28px">${t.icon}</div>
+            <div style="padding:8px">
+              <div style="font-weight:700;font-size:12px;color:#fff">${t.name}</div>
+              <div style="font-size:10px;color:#aaa;margin-top:2px">${t.desc}</div>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <div style="display:flex;justify-content:center">
+        <button onclick="createNewGame()" style="background:linear-gradient(135deg,#FF69B4,#9B59B6);color:#fff;border:none;border-radius:10px;padding:14px 40px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 20px rgba(255,105,180,0.4);">🚀 Spiel erstellen!</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(el);
+  window.selectedTemplate = 'obby';
+  selectTemplate('obby');
+}
+
+function selectTemplate(id) {
+  window.selectedTemplate = id;
+  document.querySelectorAll('.tmpl').forEach(el => {
+    const isSelected = el.dataset.id === id;
+    el.style.border = isSelected ? '2px solid #FF69B4' : '2px solid rgba(255,255,255,0.1)';
+    el.style.background = isSelected ? 'rgba(255,105,180,0.15)' : 'rgba(255,255,255,0.05)';
+  });
+}
+
+function createNewGame() {
+  const name = document.getElementById('studioName')?.value?.trim();
+  const desc = document.getElementById('studioDesc')?.value?.trim();
+  if(!name){ alert('Bitte gib deinem Spiel einen Namen!'); return; }
+  const tmpl = TEMPLATES.find(t => t.id === window.selectedTemplate) || TEMPLATES[0];
+  const game = {
+    id: 'g' + Date.now(),
+    name, desc: desc || tmpl.desc,
+    genre: tmpl.genre, template: tmpl.id,
+    icon: tmpl.icon, color: tmpl.color,
+    published: false, plays: 0,
+    version: '1.0', updates: [],
+    created: new Date().toLocaleDateString('de-DE'),
+    settings: { maxPlayers: 10, difficulty: 'Mittel', theme: tmpl.id }
+  };
+  studioGames.push(game);
+  saveStudioGames();
+  editGame(game.id);
+}
+
+function editGame(id) {
+  const g = studioGames.find(x => x.id === id);
+  if(!g) return;
+  studioCurrentGame = g;
+  closeStudioUI();
+  const el = document.createElement('div');
+  el.id = 'studioUI';
+  el.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.92);z-index:80;display:flex;font-family:Segoe UI,sans-serif;';
+  el.innerHTML = `
+    <!-- SIDEBAR -->
+    <div style="width:220px;background:rgba(255,255,255,0.04);border-right:1px solid rgba(255,255,255,0.1);padding:16px;display:flex;flex-direction:column;gap:6px;flex-shrink:0">
+      <div style="font-weight:900;font-size:14px;color:#FF69B4;margin-bottom:10px">🎨 Studio</div>
+      ${['🗂 Spieldetails','🗺 Map Editor','⚙️ Einstellungen','💬 Spiel testen','📊 Statistiken','🚀 Veröffentlichen'].map((item,i) =>
+        `<div onclick="studioNav(${i})" id="snav${i}" style="padding:8px 12px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;color:${i===0?'#FF69B4':'#aaa'};background:${i===0?'rgba(255,105,180,0.15)':'transparent'};transition:all 0.2s;" onmouseover="if(${i}!==studioNavActive)this.style.background='rgba(255,255,255,0.08)'" onmouseout="if(${i}!==studioNavActive)this.style.background='transparent'">${item}</div>`
+      ).join('')}
+      <div style="flex:1"></div>
+      <button onclick="showStudioUI()" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:8px;padding:8px;color:#aaa;cursor:pointer;font-size:12px;">← Zurück</button>
+    </div>
+    <!-- MAIN CONTENT -->
+    <div id="studioMain" style="flex:1;padding:24px;overflow-y:auto;color:#fff;"></div>
+  `;
+  document.body.appendChild(el);
+  window.studioNavActive = 0;
+  studioNav(0);
+}
+
+function studioNav(i) {
+  window.studioNavActive = i;
+  document.querySelectorAll('[id^=snav]').forEach((el,j) => {
+    el.style.color = j===i ? '#FF69B4' : '#aaa';
+    el.style.background = j===i ? 'rgba(255,105,180,0.15)' : 'transparent';
+  });
+  const main = document.getElementById('studioMain');
+  const g = studioCurrentGame;
+  const pages = [
+    // 0: Details
+    () => `<h2 style="color:#FF69B4;margin-bottom:16px">🗂 Spieldetails</h2>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;max-width:600px">
+        <div>
+          <label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">Name</label>
+          <input id="editName" value="${g.name}" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;outline:none;box-sizing:border-box;"/>
+        </div>
+        <div>
+          <label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">Genre</label>
+          <select id="editGenre" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;outline:none;box-sizing:border-box;">
+            ${['Obby','Racing','Fighting','Tycoon','Survival','Leben','Adventure','Custom'].map(x => `<option ${g.genre===x?'selected':''} style="background:#222">${x}</option>`).join('')}
+          </select>
+        </div>
+        <div style="grid-column:1/-1">
+          <label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">Beschreibung</label>
+          <textarea id="editDesc" style="width:100%;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;outline:none;resize:none;height:80px;box-sizing:border-box;">${g.desc}</textarea>
+        </div>
+        <div>
+          <label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">Icon</label>
+          <div style="display:flex;flex-wrap:wrap;gap:6px">
+            ${['🎮','🏆','⭐','🌟','🔥','💎','🚀','🎯','🌈','🎪','👾','🦊','🐉','🏰','🌍'].map(em =>
+              `<span onclick="document.querySelectorAll('.iopt').forEach(x=>x.style.background='rgba(255,255,255,0.08)');this.style.background='rgba(255,105,180,0.3)';studioCurrentGame.icon='${em}'" class="iopt" style="width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;border-radius:6px;font-size:20px;background:${g.icon===em?'rgba(255,105,180,0.3)':'rgba(255,255,255,0.08)'}">${em}</span>`
+            ).join('')}
+          </div>
+        </div>
+      </div>
+      <button onclick="saveGameDetails()" style="margin-top:20px;background:linear-gradient(135deg,#FF69B4,#9B59B6);color:#fff;border:none;border-radius:8px;padding:10px 28px;font-size:13px;font-weight:900;cursor:pointer;">💾 Speichern</button>`,
+
+    // 1: Map Editor (visual)
+    () => `<h2 style="color:#FF69B4;margin-bottom:8px">🗺 Map Editor</h2>
+      <p style="color:#aaa;font-size:12px;margin-bottom:16px">Klicke auf die Karte um Plattformen, Gegner und Items zu platzieren.</p>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;padding:16px;margin-bottom:16px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+          ${[['🟩','Plattform'],['🔴','Hazard'],['⭐','Checkpoint'],['🏆','Ziel'],['🌳','Baum'],['🗑 Löschen','Remove']].map(([icon,name],i) =>
+            `<button onclick="setMapTool(${i})" id="maptool${i}" style="background:${i===0?'rgba(255,105,180,0.3)':'rgba(255,255,255,0.08)'};border:1px solid ${i===0?'#FF69B4':'rgba(255,255,255,0.2)'};border-radius:6px;padding:6px 12px;color:#fff;cursor:pointer;font-size:12px;font-weight:700;">${icon} ${name}</button>`
+          ).join('')}
+        </div>
+        <canvas id="mapCanvas" width="500" height="300" style="background:#1a1a2e;border-radius:8px;cursor:crosshair;display:block;" onclick="placeOnMap(event)"></canvas>
+      </div>
+      <p style="color:#555;font-size:11px">Map wird automatisch beim Spielen generiert.</p>`,
+
+    // 2: Settings
+    () => `<h2 style="color:#FF69B4;margin-bottom:16px">⚙️ Einstellungen</h2>
+      <div style="max-width:400px;display:flex;flex-direction:column;gap:14px">
+        ${[['Max Spieler','maxPlayers','number',1,20],['Schwierigkeit','difficulty','select','Leicht,Mittel,Schwer,Ultra'],['Respawn Zeit (s)','respawn','number',1,30]].map(([label,key,type,a,b]) =>
+          type==='number' ? `<div><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">${label}</label><input type="number" min="${a}" max="${b}" value="${g.settings[key]||a}" onchange="studioCurrentGame.settings['${key}']=this.value" style="background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;outline:none;width:120px;"/></div>`
+          : `<div><label style="font-size:12px;color:#aaa;display:block;margin-bottom:4px">${label}</label><select onchange="studioCurrentGame.settings['${key}']=this.value" style="background:#222;border:1px solid rgba(255,255,255,0.2);border-radius:6px;padding:8px 10px;color:#fff;font-size:13px;outline:none;">${a.split(',').map(x=>`<option ${(g.settings[key]||'Mittel')===x?'selected':''} style="background:#222">${x}</option>`).join('')}</select></div>`
+        ).join('')}
+        <button onclick="saveStudioGames();showToast('Einstellungen gespeichert! ✓')" style="background:#4CAF50;color:#000;border:none;border-radius:8px;padding:10px 24px;font-size:13px;font-weight:900;cursor:pointer;margin-top:4px">💾 Speichern</button>
+      </div>`,
+
+    // 3: Test
+    () => `<h2 style="color:#FF69B4;margin-bottom:12px">💬 Spiel testen</h2>
+      <div style="background:rgba(0,200,0,0.08);border:2px solid rgba(0,200,0,0.3);border-radius:12px;padding:20px;max-width:500px;margin-bottom:20px">
+        <p style="color:#88FF88;font-size:14px;font-weight:700;margin-bottom:8px">🧪 Test-Modus</p>
+        <p style="color:#aaa;font-size:13px;line-height:1.7">Dein Spiel basiert auf dem <strong style="color:#FFD700">${g.genre}</strong>-Template.<br>Klicke Test starten um eine Vorschau zu sehen!</p>
+      </div>
+      <button onclick="testGame()" style="background:linear-gradient(135deg,#27AE60,#1E8449);color:#fff;border:none;border-radius:10px;padding:12px 32px;font-size:14px;font-weight:900;cursor:pointer;">▶ Test starten</button>`,
+
+    // 4: Stats
+    () => `<h2 style="color:#FF69B4;margin-bottom:16px">📊 Statistiken</h2>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:500px">
+        ${[['👁 Aufrufe',g.plays||0,'#3498DB'],['⭐ Likes',Math.floor((g.plays||0)*0.7),'#FFD700'],['💬 Kommentare',Math.floor((g.plays||0)*0.2),'#9B59B6'],['📅 Erstellt',g.created||'Heute','#4CAF50'],['🔄 Version',g.version||'1.0','#E67E22'],['🌍 Status',g.published?'Öffentlich':'Entwurf',g.published?'#4CAF50':'#aaa']].map(([label,val,color]) =>
+          `<div style="background:rgba(255,255,255,0.05);border-radius:10px;padding:14px;text-align:center"><div style="font-size:22px;font-weight:900;color:${color}">${val}</div><div style="font-size:11px;color:#aaa;margin-top:4px">${label}</div></div>`
+        ).join('')}
+      </div>`,
+
+    // 5: Publish
+    () => `<h2 style="color:#FF69B4;margin-bottom:12px">🚀 Veröffentlichen</h2>
+      ${g.published ? `
+        <div style="background:rgba(0,200,0,0.1);border:2px solid #4CAF50;border-radius:12px;padding:20px;max-width:500px;margin-bottom:20px">
+          <p style="color:#4CAF50;font-size:16px;font-weight:900;margin-bottom:8px">✅ Bereits veröffentlicht!</p>
+          <p style="color:#aaa;font-size:13px">Version ${g.version} • ${g.plays} Plays</p>
+        </div>
+        <button onclick="updateGame('${g.id}')" style="background:linear-gradient(135deg,#FF8C00,#E67E22);color:#000;border:none;border-radius:10px;padding:12px 32px;font-size:14px;font-weight:900;cursor:pointer;">📤 Update veröffentlichen (v${nextVersion(g.version)})</button>
+      ` : `
+        <div style="background:rgba(255,105,180,0.08);border:2px solid rgba(255,105,180,0.3);border-radius:12px;padding:20px;max-width:500px;margin-bottom:20px">
+          <p style="color:#FF69B4;font-weight:700;margin-bottom:8px">Bereit zum Veröffentlichen?</p>
+          <ul style="color:#aaa;font-size:13px;line-height:2;list-style:none;padding:0">
+            <li>${g.name ? '✅' : '❌'} Name: <strong style="color:#fff">${g.name||'Fehlt!'}</strong></li>
+            <li>✅ Template: <strong style="color:#fff">${g.genre}</strong></li>
+            <li>✅ Version: <strong style="color:#fff">1.0</strong></li>
+          </ul>
+        </div>
+        <button onclick="publishGame('${g.id}')" style="background:linear-gradient(135deg,#FF69B4,#9B59B6);color:#fff;border:none;border-radius:10px;padding:14px 40px;font-size:15px;font-weight:900;cursor:pointer;box-shadow:0 4px 20px rgba(255,105,180,0.4);">🚀 Jetzt veröffentlichen!</button>
+      `}`,
+  ];
+  main.innerHTML = pages[i]();
+  if(i===1) drawMapCanvas();
+}
+
+function saveGameDetails() {
+  const g = studioCurrentGame;
+  g.name = document.getElementById('editName')?.value?.trim() || g.name;
+  g.genre = document.getElementById('editGenre')?.value || g.genre;
+  g.desc = document.getElementById('editDesc')?.value?.trim() || g.desc;
+  saveStudioGames();
+  showToast('Gespeichert! ✓');
+}
+
+function publishGame(id) {
+  const g = studioGames.find(x => x.id === id);
+  if(!g) return;
+  g.published = true;
+  g.plays = Math.floor(Math.random()*50)+5;
+  g.version = '1.0';
+  g.updates = [{version:'1.0',date:new Date().toLocaleDateString('de-DE'),note:'Erstes Release!'}];
+  saveStudioGames();
+  showToast('🚀 ' + g.name + ' wurde veröffentlicht!');
+  addChatMsg('System', '🚀 Dein Spiel "' + g.name + '" ist jetzt live!', null, true);
+  spawnP(player.pos.x, player.pos.y+1, player.pos.z, 0xFF69B4, 25, 2, 7);
+  if(studioCurrentGame?.id === id) studioNav(5);
+  else showStudioUI();
+}
+
+function updateGame(id) {
+  const g = studioGames.find(x => x.id === id);
+  if(!g) return;
+  g.version = nextVersion(g.version);
+  if(!g.updates) g.updates=[];
+  g.updates.push({version:g.version, date:new Date().toLocaleDateString('de-DE'), note:'Bug fixes und Verbesserungen'});
+  g.plays = (g.plays||0) + Math.floor(Math.random()*30)+10;
+  saveStudioGames();
+  showToast('📤 Update v' + g.version + ' veröffentlicht!');
+  addChatMsg('System', '📤 "' + g.name + '" wurde auf v' + g.version + ' aktualisiert!', null, true);
+  if(studioCurrentGame?.id === id) studioNav(5);
+  else showStudioUI();
+}
+
+function deleteGame(id) {
+  if(!confirm('Spiel wirklich löschen?')) return;
+  studioGames = studioGames.filter(g => g.id !== id);
+  saveStudioGames();
+  showStudioUI();
+}
+
+function testGame() {
+  const g = studioCurrentGame;
+  closeStudioUI();
+  const modeMap = {obby:'obby',racing:'racing',tycoon:'life',survival:'life',citylife:'life',blank:'building'};
+  startMode(modeMap[g.template] || 'obby');
+  announce('🧪 Test: ' + g.name);
+  addChatMsg('System', 'Test-Modus für "' + g.name + '" gestartet!', null, true);
+}
+
+function playCommunityGame(id) {
+  const communityModes = {c1:'obby',c2:'obby',c3:'racing',c4:'fighting',c5:'life',c6:'life'};
+  closeStudioUI();
+  startMode(communityModes[id] || 'obby');
+  announce('🌐 Community Spiel!');
+}
+
+function nextVersion(v) {
+  const parts = (v||'1.0').split('.').map(Number);
+  parts[1] = (parts[1]||0) + 1;
+  return parts.join('.');
+}
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;top:70px;left:50%;transform:translateX(-50%);background:rgba(255,105,180,0.9);color:#fff;padding:10px 22px;border-radius:20px;font-weight:700;font-size:13px;z-index:300;pointer-events:none;';
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// Simple map canvas painter
+let mapTool = 0;
+const mapObjects = [];
+function setMapTool(i) {
+  mapTool = i;
+  document.querySelectorAll('[id^=maptool]').forEach((el,j) => {
+    el.style.background = j===i ? 'rgba(255,105,180,0.3)' : 'rgba(255,255,255,0.08)';
+    el.style.borderColor = j===i ? '#FF69B4' : 'rgba(255,255,255,0.2)';
+  });
+}
+function placeOnMap(e) {
+  const c = document.getElementById('mapCanvas');
+  if(!c) return;
+  const rect = c.getBoundingClientRect();
+  const x = e.clientX - rect.left, y = e.clientY - rect.top;
+  const colors = ['#4CAF50','#E74C3C','#FFD700','#FFD700','#2d6a1f','transparent'];
+  const labels = ['P','!','CP','🏆','T',''];
+  if(mapTool === 5) {
+    // Remove
+    const idx = mapObjects.findIndex(o => Math.abs(o.x-x)<20 && Math.abs(o.y-y)<20);
+    if(idx>=0) mapObjects.splice(idx,1);
+  } else {
+    mapObjects.push({x,y,tool:mapTool,color:colors[mapTool],label:labels[mapTool]});
+  }
+  drawMapCanvas();
+}
+function drawMapCanvas() {
+  const c = document.getElementById('mapCanvas');
+  if(!c) return;
+  const ctx = c.getContext('2d');
+  ctx.clearRect(0,0,500,300);
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.05)'; ctx.lineWidth=1;
+  for(let x=0;x<500;x+=25){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,300);ctx.stroke();}
+  for(let y=0;y<300;y+=25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(500,y);ctx.stroke();}
+  // Start
+  ctx.fillStyle='rgba(0,200,100,0.3)';ctx.fillRect(10,130,40,40);
+  ctx.fillStyle='#4CAF50';ctx.font='10px sans-serif';ctx.fillText('START',12,158);
+  // Objects
+  mapObjects.forEach(o => {
+    ctx.fillStyle = o.color || '#888';
+    ctx.fillRect(o.x-10,o.y-10,20,20);
+    ctx.fillStyle='#fff';ctx.font='bold 10px sans-serif';ctx.textAlign='center';
+    ctx.fillText(o.label,o.x,o.y+4);
+  });
+  ctx.textAlign='left';
+}
+
+
+// ======================================================
+// FRIENDS SYSTEM
+// ======================================================
+const ALL_PLAYERS = ['Alex','Sam','Jordan','Taylor','Morgan','Casey','Chris','Robin','Jamie','Blake','Drew','Avery','Quinn','Reese','Skyler'];
+const MODE_LABELS = {obby:'🏃 Obby',racing:'🏎 Racing',fighting:'⚔️ Fighting',building:'🏗 Bauen',minigames:'🎲 Minispiele',life:'🏠 Leben',menu:'🏠 Im Menü'};
+
+// Persistent storage via localStorage
+function loadFriendData() {
+  try { return JSON.parse(localStorage.getItem('bw_friends')||'{}'); } catch(e){ return {}; }
+}
+function saveFriendData(d) {
+  try { localStorage.setItem('bw_friends', JSON.stringify(d)); } catch(e){}
+}
+
+let friendData = loadFriendData();
+if(!friendData.friends) friendData.friends = [];
+if(!friendData.requests) friendData.requests = [];
+if(!friendData.myName) { friendData.myName = 'Du'; saveFriendData(friendData); }
+
+// Simulate online friends with random modes
+let onlineFriends = {};
+function simulateOnline() {
+  const modes = ['obby','racing','fighting','building','minigames','life','menu'];
+  friendData.friends.forEach(name => {
+    if(Math.random() < 0.65) {
+      onlineFriends[name] = { mode: modes[Math.floor(Math.random()*modes.length)], since: Date.now() };
+    } else {
+      delete onlineFriends[name];
+    }
+  });
+  // Occasionally simulate a friend joining your mode
+  if(currentMode && friendData.friends.length > 0 && Math.random() < 0.15) {
+    const f = friendData.friends[Math.floor(Math.random()*friendData.friends.length)];
+    onlineFriends[f] = { mode: currentMode, since: Date.now() };
+  }
+  updateOnlineCount();
+}
+
+function updateOnlineCount() {
+  const count = Object.keys(onlineFriends).length;
+  const el = document.getElementById('onlineCount');
+  if(el) el.textContent = count + ' online';
+}
+
+let friendsPanelOpen = false, currentFTab = 'list';
+
+function toggleFriends() {
+  friendsPanelOpen = !friendsPanelOpen;
+  document.getElementById('friendsPanel').style.display = friendsPanelOpen ? 'block' : 'none';
+  if(friendsPanelOpen) renderFriendTab(currentFTab);
+}
+
+function showFTab(tab) {
+  currentFTab = tab;
+  ['list','requests','search'].forEach(t => {
+    const el = document.getElementById('ftab-'+t);
+    if(el) { el.style.color = t===tab ? '#4CAF50' : '#aaa'; el.style.borderBottom = t===tab ? '2px solid #4CAF50' : 'none'; }
+  });
+  document.getElementById('friendAddRow').style.display = tab === 'search' ? 'block' : 'none';
+  renderFriendTab(tab);
+}
+
+function renderFriendTab(tab) {
+  const c = document.getElementById('friendsContent');
+  if(tab === 'list') {
+    if(friendData.friends.length === 0) {
+      c.innerHTML = '<div style="color:#666;font-size:12px;text-align:center;padding:20px">Noch keine Freunde.<br>Suche Spieler im "Suchen" Tab!</div>';
+      return;
+    }
+    c.innerHTML = friendData.friends.map(name => {
+      const online = onlineFriends[name];
+      const modeStr = online ? (MODE_LABELS[online.mode]||online.mode) : 'Offline';
+      const avatarEmojis = ['😀','😎','🤩','🥳','😄','🤗','😊','🦊','🐱','🐼'];
+      const av = avatarEmojis[Math.abs(name.split('').reduce((a,c)=>a+c.charCodeAt(0),0)) % avatarEmojis.length];
+      return \`<div class="friendEntry">
+        <div class="fAvatar \${online?'online':'offline'}" style="background:rgba(255,255,255,0.08)">\${av}</div>
+        <div class="fInfo">
+          <div class="fName">\${name}</div>
+          <div class="fStatus \${online?'online':''}">\${modeStr}</div>
+        </div>
+        <div class="fActions">
+          \${online && online.mode !== 'menu' ? \`<button class="fBtn join" onclick="joinFriend('\${name}')">Joinen</button>\` : ''}
+          <button class="fBtn remove" onclick="removeFriend('\${name}')">✕</button>
+        </div>
+      </div>\`;
+    }).join('');
+  } else if(tab === 'requests') {
+    if(friendData.requests.length === 0) {
+      c.innerHTML = '<div style="color:#666;font-size:12px;text-align:center;padding:20px">Keine offenen Anfragen.</div>';
+    } else {
+      c.innerHTML = friendData.requests.map(name => \`
+        <div class="friendEntry">
+          <div class="fAvatar" style="background:rgba(255,215,0,0.15);border:2px solid #FFD700;">🙋</div>
+          <div class="fInfo">
+            <div class="fName">\${name}</div>
+            <div class="fStatus">Freundschaftsanfrage</div>
+          </div>
+          <div class="fActions">
+            <button class="fBtn accept" onclick="acceptRequest('\${name}')">✓</button>
+            <button class="fBtn decline" onclick="declineRequest('\${name}')">✕</button>
+          </div>
+        </div>\`).join('');
+    }
+    const reqEl = document.getElementById('reqCount');
+    if(reqEl) { reqEl.style.display = friendData.requests.length > 0 ? 'inline' : 'none'; reqEl.textContent = friendData.requests.length; }
+  } else if(tab === 'search') {
+    const inp = document.getElementById('friendAddInput');
+    const query = inp ? inp.value.trim().toLowerCase() : '';
+    const results = ALL_PLAYERS.filter(p =>
+      p.toLowerCase().includes(query) &&
+      !friendData.friends.includes(p) &&
+      !friendData.requests.includes(p)
+    ).slice(0, 6);
+    if(results.length === 0) {
+      c.innerHTML = '<div style="color:#666;font-size:12px;text-align:center;padding:16px">Tippe einen Namen ein.</div>';
+    } else {
+      c.innerHTML = results.map(name => \`
+        <div class="friendEntry">
+          <div class="fAvatar" style="background:rgba(255,255,255,0.08);">🎮</div>
+          <div class="fInfo">
+            <div class="fName">\${name}</div>
+            <div class="fStatus">Spieler</div>
+          </div>
+          <div class="fActions">
+            <button class="fBtn accept" onclick="addFriendDirect('\${name}')">+ Hinzufügen</button>
+          </div>
+        </div>\`).join('');
+    }
+  }
+}
+
+// Live search as you type
+document.addEventListener('input', e => {
+  if(e.target.id === 'friendAddInput' && currentFTab === 'search') renderFriendTab('search');
+});
+
+function sendFriendRequest() {
+  const inp = document.getElementById('friendAddInput');
+  const name = inp.value.trim();
+  if(!name) return;
+  addFriendDirect(name);
+  inp.value = '';
+}
+
+function addFriendDirect(name) {
+  if(friendData.friends.includes(name)) { showFriendToast('Bereits befreundet!'); return; }
+  friendData.friends.push(name);
+  saveFriendData(friendData);
+  simulateOnline();
+  renderFriendTab(currentFTab);
+  showFriendToast('Freund ' + name + ' hinzugefügt! 🎉');
+  addChatMsg('System', name + ' ist jetzt dein Freund! 🎉', null, true);
+  spawnP(player.pos.x, player.pos.y+1, player.pos.z, 0x4CAF50, 12, 1.5, 5);
+}
+
+function acceptRequest(name) {
+  friendData.requests = friendData.requests.filter(r => r !== name);
+  if(!friendData.friends.includes(name)) friendData.friends.push(name);
+  saveFriendData(friendData);
+  simulateOnline();
+  renderFriendTab('requests');
+  showFriendToast(name + ' ist jetzt dein Freund!');
+  addChatMsg('System', 'Freundschaft mit ' + name + ' akzeptiert! ✓', null, true);
+}
+
+function declineRequest(name) {
+  friendData.requests = friendData.requests.filter(r => r !== name);
+  saveFriendData(friendData);
+  renderFriendTab('requests');
+}
+
+function removeFriend(name) {
+  friendData.friends = friendData.friends.filter(f => f !== name);
+  delete onlineFriends[name];
+  saveFriendData(friendData);
+  renderFriendTab('list');
+  showFriendToast(name + ' entfernt.');
+}
+
+function joinFriend(name) {
+  const info = onlineFriends[name];
+  if(!info) { showFriendToast(name + ' ist offline.'); return; }
+  const modeName2 = MODE_LABELS[info.mode] || info.mode;
+  toggleFriends();
+  if(info.mode !== currentMode) {
+    startMode(info.mode);
+    showFriendToast('Du bist ' + name + ' in ' + modeName2 + ' beigetreten!');
+    addChatMsg('System', 'Du bist ' + name + ' beigetreten! ' + modeName2, null, true);
+    addChatMsg(name, 'Hey! Schön dass du da bist! 😄', '#88AAFF');
+  } else {
+    showFriendToast(name + ' ist im selben Modus!');
+  }
+}
+
+function showFriendToast(msg) {
+  const el = document.getElementById('joinNotif');
+  el.textContent = msg;
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 3000);
+}
+
+// Simulate incoming friend requests from bots occasionally
+function simulateIncomingRequests() {
+  const possible = ALL_PLAYERS.filter(p => !friendData.friends.includes(p) && !friendData.requests.includes(p));
+  if(possible.length > 0 && Math.random() < 0.3) {
+    const sender = possible[Math.floor(Math.random()*possible.length)];
+    friendData.requests.push(sender);
+    saveFriendData(friendData);
+    const notif = document.getElementById('friendNotifCount');
+    if(notif) { notif.style.display = 'inline'; notif.textContent = friendData.requests.length; }
+    const reqEl = document.getElementById('reqCount');
+    if(reqEl) { reqEl.style.display = 'inline'; reqEl.textContent = friendData.requests.length; }
+    showFriendToast(sender + ' hat dir eine Freundschaftsanfrage gesendet!');
+    addChatMsg('System', sender + ' hat dir eine Freundschaftsanfrage gesendet! 👥', null, true);
+  }
+}
+
+// Show/hide friends button based on mode
+const _origStartMode = startMode;
+function startMode(mode) {
+  _origStartMode(mode);
+  document.getElementById('friendsBtn').style.display = 'block';
+}
+const _origGoMenu = goMenu;
+function goMenu() {
+  _origGoMenu();
+  document.getElementById('friendsBtn').style.display = 'none';
+  document.getElementById('friendsPanel').style.display = 'none';
+  friendsPanelOpen = false;
+}
+
+// Periodic simulation
+setInterval(simulateOnline, 15000);
+setInterval(simulateIncomingRequests, 25000);
+simulateOnline();
+
+</script>
+</body>
+</html>
